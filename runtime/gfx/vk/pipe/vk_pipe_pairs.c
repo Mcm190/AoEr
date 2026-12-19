@@ -256,8 +256,11 @@ static int pair_shaders(const PairRec *r, const uint8_t (*ids)[32], size_t u, co
 }
 
 void pairs_prewarm(void) {
-    const char *on = cfg_get("AOER_PAIRS");   // diagnosis: 0 leaves every pipeline to its first draw (a quick start)
-    if (on && !strcmp(on, "0")) return;
+    // The setup's warm step only (--prewarm): Elliot has 51,579 libraries, and a start that had them all in the driver's
+    // cache still took 58 s to load them, 2.8 s without (RX 9070 XT, 19/12/2026). A start builds the recorded pipelines
+    // (vk_pipe_keys.c) and the rest as the game draws. AOER_PAIRS: 1 at every start, 0 not in the setup either.
+    const char *on = cfg_get("AOER_PAIRS");
+    if (on && *on ? !strcmp(on, "0") : !PJ.no_stall) return;
     // without the pipeline library only the compute pipelines: the graphics records' prewarm is all there is for draws
     int libs = P.gpl && P.indep;
     char path[sizeof K.path + 32];
