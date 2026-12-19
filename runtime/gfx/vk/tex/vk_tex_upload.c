@@ -171,6 +171,21 @@ uint64_t trace_addr = 1;
 static volatile int32_t traced;
 // AOER_TRACE_ADDR=all (diagnosis): every texture, up to 20 000 lines: two replays of a capture told apart by their
 // uploads and GPU writes (tools/test: a recording order that changes the image).
+// AOER_TRACE_SIZE=<w>x<h>:<NVN format, hex> (diagnosis): as AOER_TRACE_ADDR, every texture of that shape (Unreal's addresses
+// differ from run to run), up to 4000 lines.
+int tracing_tex(const tex_t *t) {
+    static int w = -1, h, f;
+    static volatile int32_t n;
+    if (w < 0) {
+        const char *e = cfg_get("AOER_TRACE_SIZE");
+        int a = 0, b = 0, c = 0;
+        if (e && sscanf(e, "%dx%d:%x", &a, &b, &c) == 3) h = b, f = c;
+        w = a;
+    }
+    if (w && t->d.width == w && t->d.height == h && t->d.format == f) return plat_inc32(&n) <= 4000;
+    return tracing((uintptr_t)t->mem);
+}
+
 int tracing(uint64_t addr) {
     if (trace_addr == 1) {
         const char *e = cfg_get("AOER_TRACE_ADDR");
@@ -259,7 +274,7 @@ static void upload(Tex *e) {
 static void upload_(Tex *e) {
     static volatile int32_t n_bad, n_undecoded;
     e->texpre_ticket = 0;
-    if (tracing(e->pub.addr))
+    if (tracing_tex(&e->t))
         rt_log("vk: trace %#llx: upload %u of entry %p (%ux%u target %d), submit epoch %u", (unsigned long long)e->pub.addr,
                e->n_up + 1, (void *)e, e->t.d.width, e->t.d.height, e->t.d.target, submit_epoch);
     const tex_t *t = &e->t;
@@ -275,16 +290,17 @@ static void upload_(Tex *e) {
     // buffer failed at a course load, vis22; 64 MiB still failed with the mip levels, vis24).
     int agpu = astc && vk_astc_gpu(),
         acheck = agpu && vk_astc_mode() == VK_ASTC_CHECK && (uint64_t)e->pub.width * e->pub.height * e->pub.layers * 4 <= (16ull << 20);
-    uint32_t n = levels * layers, k = 0;
+    uint32_t n = levels * layers, k = 0, only = e->up_levels ? e->up_levels : ~0u;
     uint32_t drop = e->pub.drop;   // NVN level = image level + drop
     uint64_t wb_h = 0, wb_size = 0;   // the cache missed: the texture's hash and BC bytes, for the write-back
-    int wb_try = agpu && e->f.astc_bc7 && !acheck && !linear && !drop && vk_texpre_on();
+    int wb_try = !e->up_levels && agpu && e->f.astc_bc7 && !acheck && !linear && !drop && vk_texpre_on();
     if (wb_try && upload_texpre(e, levels, layers, &wb_h, &wb_size)) goto counted;
     VkBufferImageCopy *rg = calloc(n, sizeof *rg);
     VkAstcRegion *ar = agpu ? calloc(n, sizeof *ar) : NULL;
     VkDeviceSize total = 0, decoded = 0;
     for (uint32_t lv = 0; lv < levels; lv++)
         for (uint32_t ly = 0; ly < layers; ly++) {
+            if (lv < 32 && !(only >> lv & 1)) continue;
             uint32_t w = mip(d->width, lv + drop), h = one_d ? 1 : mip(d->height, lv + drop),
                      sl = is3d ? mip(d->depth, lv + drop) : 1;
             uint64_t texels = (uint64_t)w * h * sl, raw = (uint64_t)(w + bw - 1) / bw * bpb * ((h + bh - 1) / bh) * sl;
@@ -294,6 +310,7 @@ static void upload_(Tex *e) {
             total += (out + 15) & ~15ull;
             decoded += texels * 4;
         }
+    n = k;
     // In groups (up_group); AOER_ASTC=check in one.
     uint64_t tf = tt_begin();
     vk_upload_flush_over(64ull << 20);   // as vk_tex_texel.c: the load of a capture sent its textures in one batch
@@ -329,7 +346,7 @@ static void upload_(Tex *e) {
         uint32_t items = 0;
         uint64_t raw_all = 0;
         for (k = g0; k < g1; k++) {
-            uint32_t lv = k / layers, ly = k % layers;
+            uint32_t lv = rg[k].imageSubresource.mipLevel, ly = rg[k].imageSubresource.baseArrayLayer;
             uint32_t w = rg[k].imageExtent.width, h = rg[k].imageExtent.height, sl = rg[k].imageExtent.depth;
             uint32_t rb = (w + bw - 1) / bw * (uint32_t)bpb, rows = (h + bh - 1) / bh, all = 0;
             size_t raw = (size_t)rb * rows * sl;
@@ -364,7 +381,7 @@ static void upload_(Tex *e) {
                        UP_PAR_MIN >> 10, dz_bytes[0] / 1048576.0, dz_ns[0] / 1e6);
         }
         for (k = g0; k < g1; k++) {
-            uint32_t lv = k / layers, ly = k % layers;
+            uint32_t lv = rg[k].imageSubresource.mipLevel, ly = rg[k].imageSubresource.baseArrayLayer;
             uint32_t w = rg[k].imageExtent.width, h = rg[k].imageExtent.height, sl = rg[k].imageExtent.depth;
             uint32_t rb = (w + bw - 1) / bw * (uint32_t)bpb, rows = (h + bh - 1) / bh;
             size_t raw = (size_t)rb * rows * sl;
@@ -681,8 +698,36 @@ static int same_storage(Tex *e) {
     return 0;
 }
 
+// Unreal streams a texture in by making a larger one, copying the levels it already had on the GPU and writing the new,
+// larger ones to the storage by the CPU, before or after those copies. gpu_owned alone kept the image of the first copy:
+// Elliot's terrain weights, lightmaps and sky showed whatever the memory had held before (19/12/2026). The levels no GPU
+// command wrote therefore keep following their own storage. A level the GPU wrote is never read back from it here.
+void refresh_levels(Tex *e, int snap) {
+    if (!e->pub.gpu_owned || !e->pub.mirrored || e->gpu_levels == ~0u || !e->uploaded || e->sparse || !e->t.mem) return;
+    const nvn_texdesc *d = &e->t.d;
+    uint32_t drop = e->pub.drop, nv = d->levels ? (uint32_t)d->levels : 1, newest = 0, mask = 0;
+    int any = 0;
+    for (uint32_t lv = 0; lv < e->pub.levels && lv < 32; lv++) {
+        if (e->gpu_levels >> lv & 1) continue;
+        uint64_t off = nvn_tex_level_offset(d, lv + drop), end = lv + drop + 1 < nv ? nvn_tex_level_offset(d, lv + drop + 1) : e->t.L.layer_size;
+        for (uint32_t ly = 0; ly < e->pub.layers && end > off; ly++) {
+            uint64_t a = e->pub.addr + ly * e->t.L.layer_size + off, first;
+            uint32_t now = e->wgen;
+            int ch = snap ? vk_mem_changed_snap(a, end - off, e->wgen, submit_epoch, &now, &first) : vk_mem_changed(a, end - off, e->wgen, &now);
+            if (ch == 1) mask |= 1u << lv;
+            if (!any || now < newest) newest = now, any = 1;   // the oldest of the checks: no write is missed
+        }
+    }
+    if (any) e->wgen = newest;
+    if (!mask) return;
+    e->up_levels = mask;
+    upload(e);
+    e->up_levels = 0;
+}
+
 // A mirrored texture is uploaded on first use and again when its storage pages carry a newer write generation.
 void make_fresh(Tex *e) {
+    if (e->pub.gpu_owned) refresh_levels(e, 0);
     if (!e->pub.mirrored || e->pub.gpu_owned) return;
     uint64_t size = e->t.L.size;
     if (!e->uploaded) {
@@ -726,6 +771,7 @@ static void upload_shared_tail(Tex *e, uint64_t page, size_t n) {
 // vk_mem_changed_snap) instead of a system call per texture. A write the snapshot of the texture's region missed (made
 // after it, during this replay) keeps its write-watch bit and is caught by the next submission's snapshot.
 void make_fresh_snap(Tex *e) {
+    if (e->pub.gpu_owned) refresh_levels(e, 1);
     if (!e->pub.mirrored || e->pub.gpu_owned) return;
     uint64_t sd0 = vk_exec_sd_on > 0 ? kern_now_ns() : 0;   // AOER_SUBMIT_DATA
     uint32_t now;

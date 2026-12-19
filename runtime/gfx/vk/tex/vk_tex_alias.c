@@ -146,7 +146,7 @@ Tex *entry_of(const tex_t *t) {
                 if (e->pub.mirrored) {   // the content is src's GPU render, newer than the storage bytes
                     vk_mem_changed(e->pub.addr, e->t.L.size, 0, &e->wgen);
                     e->uploaded = 1;
-                    e->pub.gpu_owned = 1;
+                    e->pub.gpu_owned = 1, e->gpu_levels = ~0u;
                 }
             } else {
                 init_image(e, vk_upload_begin());
@@ -189,7 +189,7 @@ const VkTexImage *vk_texture_get(const tex_t *t) {
     make_key(t, &k);
     lock_shared();
     Tex *e = nvn_hm_get(&by_key, &k);
-    if (e && !e->pf && !e->released && (!e->pub.mirrored || e->pub.gpu_owned) &&
+    if (e && !e->pf && !e->released && (!e->pub.mirrored || (e->pub.gpu_owned && e->gpu_levels == ~0u)) &&
         !memcmp(&e->t, t, sizeof *t) && !vk_guard_on()) {
         uint32_t ep = __atomic_load_n(&submit_epoch, __ATOMIC_RELAXED);
         if (__atomic_load_n(&e->seen, __ATOMIC_RELAXED) != ep)
@@ -230,7 +230,8 @@ int vk_texture_capture_state(const tex_t *t, uint32_t recent) {
 
 // e was written by the GPU in the submission being recorded (texture lock held): no re-upload from storage, and a
 // mirrored texture is written back to it (small ones at the fence, wb_at_fence)
-static void gpu_written_locked(Tex *e) {
+// level: the image level it wrote, -1 for all.
+static void gpu_written_locked(Tex *e, int level) {
     // Its queued cache reads land (or fail, and it is uploaded anew through the GPU encoder) before it is GPU-owned:
     // make_fresh does not look at a GPU-owned texture again, and a partial write would keep a failed read's zeros around
     // it. Checked before make_fresh and again after it, which may have queued a new read; then the ticket is done with.
@@ -241,7 +242,10 @@ static void gpu_written_locked(Tex *e) {
         if (vk_texpre_failed(e->texpre_ticket)) upload_again(e);   // its key is bad now: the GPU encoder, no ticket
     }
     e->texpre_ticket = 0;
+    if (!e->pub.gpu_owned) e->gpu_levels = 0;
     e->pub.gpu_owned = 1;
+    e->gpu_levels |= level >= 0 && level < 32 ? 1u << level : ~0u;
+    if (e->pub.levels < 32 && !(~e->gpu_levels & ((1u << e->pub.levels) - 1))) e->gpu_levels = ~0u;
     uint64_t f = vk_exec_recording_fence();
     if (f > e->wr_fence) e->wr_fence = f;
     if (!e->pub.mirrored) return;
@@ -275,12 +279,14 @@ void vk_texture_host_rewrote(uint64_t addr) {
     unlock();
 }
 
-void vk_texture_gpu_written(const tex_t *t) {
+void vk_texture_gpu_written(const tex_t *t) { vk_texture_gpu_written_level(t, -1); }
+
+void vk_texture_gpu_written_level(const tex_t *t, int level) {
     if (!t || !t->mem) return;
-    if (tracing((uintptr_t)t->mem)) {   // with the replay function that wrote it (copies, clears, render targets)
+    if (tracing_tex(t)) {   // with the replay function that wrote it (copies, clears, render targets)
         // the caller as an offset in the executable (addr2line -f -e build/AoEr)
         uintptr_t off = (uintptr_t)__builtin_return_address(0) - plat_exe_base();
-        rt_log("vk: texture %#llx %ux%ux%u fmt %#x written on the GPU, caller build/AoEr+%#llx", (unsigned long long)trace_addr,
+        rt_log("vk: texture %#llx %ux%ux%u fmt %#x written on the GPU, caller build/AoEr+%#llx", (unsigned long long)(uintptr_t)t->mem,
                t->d.width, t->d.height, t->d.depth, t->d.format, (unsigned long long)off);
     }
     vk_exec_frame_written(t);
@@ -299,7 +305,7 @@ void vk_texture_gpu_written(const tex_t *t) {
     unlock_shared();
     lock();
     e = entry_of(t);
-    if (e) gpu_written_locked(e);
+    if (e) gpu_written_locked(e, level);
     unlock();
 }
 
@@ -314,7 +320,7 @@ void vk_texture_compute_written(int id) {
     view_t v;
     int hv = 0;
     const VkTexImage *pub = vk_texture_by_id_locked(id, &v, &hv);
-    if (pub) gpu_written_locked((Tex *)pub);   // pub is Tex's first member
+    if (pub) gpu_written_locked((Tex *)pub, -1);   // pub is Tex's first member
     vk_texture_unlock();
 }
 

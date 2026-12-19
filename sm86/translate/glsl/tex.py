@@ -31,8 +31,42 @@ class TexOps:
             name += f"[nonuniformEXT(min(({kind}{r} - {4 * word:#x}u) >> 3, {n - 1}u))]"
         return key, name
 
+    def tex_alts(self, i: Insn) -> str:
+        """A texture instruction whose handle is one of several (handles.Handles.alts): every one is sampled, outside
+        any branch so that the derivatives stay defined, and the one whose words the register holds is kept."""
+        alts = self.handles.alts.get(i.pc) if self.handles else None
+        emit = self.tex if i.op == "TLD4" else getattr(self, i.op.lower())
+        if not alts:
+            return emit(i)
+        kind, r = handles.handle_reg(i)
+        (self.uregs if kind == "ur" else self.regs).add(r)
+        typ, var = ("vec2", "lq") if i.op == "TMML" else ("ivec3", "sz") if i.op == "TXQ" else ("vec4", "tv")
+        if i.op == "TXQ" and i.v("wmsk", 0xF) & 8:
+            raise Unsupported("TXQ levels of one of several textures")
+        calls, rest = [], ""
+        for key in alts:
+            self.handles.uniform[i.pc] = key
+            s = emit(i)
+            if not s:
+                return ""
+            call, rest = s.removeprefix(f"{{ {typ} {var} = ").split("; ", 1)
+            calls.append(call)
+        self.handles.uniform[i.pc] = alts[0]
+        out = [f"{typ} {var} = {calls[0]};"]
+        for k, (key, call) in enumerate(zip(alts[1:], calls[1:], strict=True)):
+            words = " | ".join(self.const(3, 4 * w) for w in key[1:3] if w >= 0)
+            out.append(f"{typ} {var}{k} = {call}; if ({kind}{r} == ({words})) {var} = {var}{k};")
+        return f"{{ {' '.join(out)} {rest}"
+
     def txq(self, i: Insn) -> str:
         """TXQ TEX_HEADER_DIMENSION: width, height, depth/layers, levels of the texture at lod Ra."""
+        if i.sym("query") == "TEX_HEADER_TEXTURE_TYPE" and i.v("wmsk", 0xF) == 4:
+            # its third component is the sample count (Mesa NAK: nir_texop_texture_samples)
+            key, _ = self.tex_key(i)
+            if len(key) > 2 and key[3]:
+                raise Unsupported("TXQ of an indexed texture")
+            self.txq_tex.add(key), self.txq_ms.add(key)
+            return self.dst(i, f"{tex_name(key).replace('t', 'txqms_', 1)}()")
         if i.sym("query") != "TEX_HEADER_DIMENSION":
             raise Unsupported(f"TXQ {i.sym('query')}")
         key, t = self.tex_key(i)
@@ -61,6 +95,18 @@ class TexOps:
     IMG: ClassVar[dict[str, tuple[str, int]]] = {"1D_BUFFER": ("Buffer", 1), "1D": ("1D", 1), "2D": ("2D", 2), "3D": ("3D", 3),
                                                  "1D_ARRAY": ("1DArray", 2), "2D_ARRAY": ("2DArray", 3)}  # fmt: skip
 
+    def image_key(self, i: Insn) -> tuple[int, int]:
+        if i.has("bank5"):
+            return i.v("bank5"), i.v("tsPtrIdx")
+        if self.handles is None:
+            return -1, 0
+        bank, word, samp, n = self.handles.key(i.pc)
+        if samp != -1 or n or i.pc in self.handles.alts:
+            raise Unsupported(f"{i.op} of one of several images")
+        if i.op == "SUATOM":
+            self.atomic_images.add((bank, word))
+        return bank, word
+
     def image(self, i: Insn) -> tuple[str, str, int]:
         dim = i.sym("dim")
         if dim not in self.IMG or i.sym("clamp") not in ("IGN", ""):
@@ -71,9 +117,7 @@ class TexOps:
             self.regs.update(range(a, a + n))
         coords = [f"int({reg(a + k if a != RZ else RZ)})" for k in range(n)]
         vec = coords[0] if n == 1 else f"ivec{n}({', '.join(coords)})"
-        if not i.has("bank5"):
-            raise Unsupported(f"{i.op} indirect image")
-        key = (i.v("bank5"), i.v("tsPtrIdx"))
+        key = self.image_key(i)
         kind = "uimage" if key in self.atomic_images else "image"  # atomics need an integer image with a declared format
         if self.images.get(key, f"{kind}{name}") != f"{kind}{name}":
             raise Unsupported(f"{i.op}: image {key} used both as float and for atomics")
@@ -85,7 +129,7 @@ class TexOps:
         if not n:
             raise Unsupported(f"SUST.{i.sym('rgba')}")
         b = i.v("Rb")
-        if (i.v("bank5"), i.v("tsPtrIdx")) in self.atomic_images:
+        if self.image_key(i) in self.atomic_images:
             # An r32ui view only has a red channel. The wider source
             # mask supplies unused components, discarded by the format.
             if b != RZ:
@@ -129,7 +173,7 @@ class TexOps:
         if not n:
             raise Unsupported(f"SULD.{i.sym('rgba')}")
         d, out = i.v("Rd"), []
-        if (i.v("bank5"), i.v("tsPtrIdx")) in self.atomic_images:
+        if self.image_key(i) in self.atomic_images:
             if n != 1:
                 raise Unsupported("multi-component load from r32ui image")
             return self.dst(i, f"imageLoad({img}, {vec}).x")
@@ -291,7 +335,7 @@ class TexOps:
         multisample texture, whose fetch takes the sample instead of a lod. Offsets are not handled."""
         dim = i.sym("paramA")
         ms = i.sym("ms") == "MS"
-        if dim not in self.DIMS or i.sym("aoffi") == "AOFFI" or "Cube" in self.DIMS[dim][0] or (ms and "2D" not in dim):
+        if dim not in self.DIMS or (i.sym("aoffi") == "AOFFI" and ms) or "Cube" in self.DIMS[dim][0] or (ms and "2D" not in dim):
             raise Unsupported(f"TLD {dim} {i.sym('ms')} {i.sym('aoffi')}")
         name, ncoord, is_array = self.DIMS[dim]
         lod = i.sym("lodlc")
@@ -300,7 +344,8 @@ class TexOps:
             if lod == "LL":
                 raise Unsupported("TLD.MS with a lod")
         g0 = (["idx"] if is_array else []) + [f"c{k}" for k in range(ncoord)]
-        g1 = (["hnd"] if i.sym("b") == "B" else []) + (["lod"] if lod == "LL" else []) + (["ms"] if ms else [])
+        g1 = (["hnd"] if i.sym("b") == "B" else []) + (["lod"] if lod == "LL" else [])
+        g1 += (["off"] if i.sym("aoffi") == "AOFFI" else []) + (["ms"] if ms else [])
         a, b = i.v("Ra"), i.v("Rb")
         if i.sym("scr") == "SCR":
             seq = g0 + g1
@@ -310,14 +355,19 @@ class TexOps:
         else:
             regs = {n: a + k for k, n in enumerate(g0)} | {n: b + k for k, n in enumerate(g1)}
         self.regs.update(r for r in regs.values() if r != RZ)
-        ints = [f"int({reg(regs[f'c{k}'])})" for k in range(ncoord)] + (
+        off = [f" + bitfieldExtract(int({reg(regs['off'])}), {4 * k}, 4)" if "off" in regs else "" for k in range(ncoord)]
+        ints = [f"int({reg(regs[f'c{k}'])}){off[k]}" for k in range(ncoord)] + (
             [f"int({reg(regs['idx'])})"] if is_array else []
         )
         vec = ints[0] if len(ints) == 1 else f"ivec{len(ints)}({', '.join(ints)})"
         key, t = self.tex_key(i)
+        # A fetch from a 1D texture is a typed buffer (Buffer<T>): the instruction has one name for both and only the
+        # descriptor tells them apart. Elliot's 18 538 programs with one fetch from it and none samples it.
+        if dim == "1D":
+            name = "Buffer"
         self.textures.setdefault(key, f"sampler{name}")
-        lv = f"int({reg(regs['ms' if ms else 'lod'])})" if ms or lod == "LL" else "0"
-        call = f"texelFetch({t}, {vec}, {lv})"
+        lv = f", int({reg(regs['ms' if ms else 'lod'])})" if ms or lod == "LL" else ", 0"
+        call = f"texelFetch({t}, {vec}{'' if name == 'Buffer' else lv})"
         outs = self.tex_outs(i)
         return f"{{ vec4 tv = {call}; {' '.join(outs)} }}" if outs else ""
 

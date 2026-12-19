@@ -40,7 +40,7 @@ from program import Decoder
 import shaderc_lib
 from shaderc_lib import Shaderc
 
-GLSLC_STAGE = {"ps": "frag", "vs": "vert", "cs": "comp", "task": "task", "mesh": "mesh"}
+GLSLC_STAGE = {"ps": "frag", "vs": "vert", "gs": "geom", "cs": "comp", "task": "task", "mesh": "mesh"}
 # glslc without optimization: -O was 86 % of glslc's time (366 -> 140 s over 11 561 programs on 12 threads) for SPIR-V
 # 2.5 times larger; the driver optimizes it again (prewarm +27 s on RADV) and the frame's GPU time stayed the same
 # (19.5 -> 19.2 ms replaying cap/race on a GTX 1050 Ti, 18/11/2026). Here, not in shaderc_lib, so the step's key
@@ -149,8 +149,6 @@ def translate_one(
     gsph: bytes = b"",
 ) -> tuple[str, str]:
     """(verdict, sha256 of the GLSL or "" when there is none)."""
-    if stage == "gs":
-        return "unsupported: geometry shader", ""
     sph, insns = _dec.program(code, stage)
     try:
         # Older extracted sets may have discarded the passthrough GS header. Keep their legacy
@@ -163,6 +161,8 @@ def translate_one(
         return f"unsupported: {e}", ""
     except (KeyError, ValueError, IndexError) as e:  # a translator bug in one program must not stop the census
         return f"error: {type(e).__name__} {e}", ""
+    if stage == "gs" and any(refl[k] for k in ("cbufs", "sbufs", "textures", "images")):
+        return "unsupported: geometry shader with resources", ""   # the runtime binds none to that stage
     refl.update(int_hints.hints(src, stage, refl))  # integer inputs and outputs for the setup's prewarm
     if stage == "cs":
         # The NVN2 c0 table's counts (runtime gfx_shader_refl.c cs_res), which the runtime otherwise reads from the

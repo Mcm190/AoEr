@@ -655,6 +655,7 @@ void vk_crumbs_report_hang(void);   // the same marks while the GPU makes no pro
 VkFormat vk_texture_view_format(const VkTexImage *img, VkFormat want);   // a target view's format the image allows
 const VkTexImage *vk_texture_get(const tex_t *t);   // created and made current; NULL for BUFFER or unmapped formats
 // A texture slot; a slot whose texture was finalized follows the live texture at the same storage (hle_nvn.c).
+int vk_texture_buffer(int id, uint64_t *addr, uint32_t *texels, int *format);   // a buffer texture's range (vk_bufview.c); 0: none
 const VkTexImage *vk_texture_by_id(int id, view_t *view, int *has_view);
 VkFormat vk_srgb_twin(VkFormat f);                    // the sRGB / UNORM twin of an 8-bit colour format, else UNDEFINED
 int vk_format_numeric(VkFormat f);                    // GFX_TYPE_* its components read as in a shader
@@ -692,6 +693,7 @@ int vk_texture_checked(int id, uint32_t ep);   // unlocked: slot id's check in s
 // guards (a lookup may create an entry). 0 when the slot was never registered: nothing is kept under 0.
 uint64_t vk_texture_slot_token(int id);
 uint32_t vk_sampler_gen(void);                      // changes whenever a sampler slot is registered
+void vk_texture_gpu_written_level(const tex_t *t, int level);   // a copy into one image level; -1: all
 void vk_texture_gpu_written(const tex_t *t);        // rendered or copied into by the GPU: no re-upload from storage
 void vk_texture_compute_written(int id);          // a compute dispatch wrote slot id as a storage image: the same,
 // so a linear collision height map reaches its storage at the fence (AoEr wave riding, #410)

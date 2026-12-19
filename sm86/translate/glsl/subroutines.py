@@ -12,7 +12,7 @@ import re
 
 from program import Insn
 
-from glsl.common import PT
+from glsl.common import PT, RZ
 
 # what a body may not hold: its only branches are forward jumps inside it
 STOP = {"BRX", "BRXU", "CALL", "RET", "EXIT", "BSSY", "BSYNC", "BREAK", "WARPSYNC", "BPT", "KILL"}
@@ -20,6 +20,11 @@ STOP = {"BRX", "BRXU", "CALL", "RET", "EXIT", "BSSY", "BSYNC", "BREAK", "WARPSYN
 
 def _plain(i: Insn) -> bool:
     return i.v("Pg", PT) == PT and not i.v("Pg@not", 0) and i.v("UPg", PT) == PT and not i.v("UPg@not", 0)
+
+
+def _guarded(i: Insn) -> bool:
+    """Plain, or under an ordinary predicate (no uniform one): what a CALL may be."""
+    return i.v("UPg", PT) == PT and not i.v("UPg@not", 0)
 
 
 def _branch_target(i: Insn) -> int:
@@ -31,24 +36,47 @@ def _writes(stmt: str, r: int) -> bool:
     return re.search(rf"\br{r} = ", stmt) is not None
 
 
+def _copied(i: Insn) -> int | None:
+    """The register a plain copy reads: MOV Ra, Rx or IMAD Ra, RZ, RZ, Rx."""
+    if i.cls == "mov__RR":
+        return i.v("Rb")
+    if i.cls == "imad__RRR_RRR" and i.v("Ra") == RZ and i.v("Rb") == RZ and not i.v("Rc@negate", 0):
+        return i.v("Rc")
+    return None
+
+
+SET_BACK = 8  # instructions between `MOV Rx, imm` and its CALL at most
+
+
+def _set_back(insns: list[Insn], c: int) -> int | None:
+    """The `MOV Rx, imm` that holds the CALL's return address, the nearest one before it in straight-line code."""
+    for k in range(c - 1, max(c - 1 - SET_BACK, -1), -1):
+        i = insns[k]
+        if i.op in STOP - {"BSSY", "BSYNC", "BREAK", "WARPSYNC", "KILL"} or i.op == "BRA":
+            return None
+        if i.cls == "mov__RI" and _plain(i) and i.v("Sb") & 0xFFFFFFFF == insns[c].pc + 16:
+            return k
+    k = c - 1
+    return k if insns[k].cls == "mov__RI" and _plain(insns[k]) else None
+
+
 def calls(insns: list[Insn]) -> dict[int, tuple[int, int]] | None:
-    """{CALL index: (body start, RET index)} by the shape of the code, or None unless every CALL and RET fits: an
-    unpredicated CALL right after `MOV Rx, imm`; a body after an unpredicated EXIT, BRA or RET (nothing falls into it)
-    whose branches are forward jumps inside it and whose first RET is unpredicated; no other jump into a body. Where
-    the RET goes is checked on the translation (returns)."""
+    """{CALL index: (body start, RET index)} by the shape of the code, or None unless every RET ends such a body: a
+    CALL right after `MOV Rx, imm` (a predicated one, `@P CALL`, skips its copy when P does not hold); a body after an
+    unpredicated EXIT, BRA or RET (nothing falls into it) whose branches are forward jumps inside it and whose first
+    RET is unpredicated; no other jump into a body. A CALL left out is a plain jump. Where the RET goes is checked on
+    the translation (returns)."""
     call_ks = [k for k, i in enumerate(insns) if i.op == "CALL"]
     rets = {k for k, i in enumerate(insns) if i.op == "RET"}
     if not call_ks or not rets:
         return None
     index = {i.pc: k for k, i in enumerate(insns)}
-    out: dict[int, tuple[int, int]] = {}
-    for c in call_ks:
+    def body(c: int) -> tuple[int, int] | None:
         call = insns[c]
         t = index.get(call.pc + 16 + 4 * call.sv("Sa"))
-        if t is None or t == 0 or c == 0 or not _plain(call):
+        if t is None or t == 0 or c == 0 or not _guarded(call):
             return None
-        before = insns[t - 1]
-        if before.op not in ("EXIT", "BRA", "RET") or not _plain(before):
+        if insns[t - 1].op not in ("EXIT", "BRA", "RET") or not _plain(insns[t - 1]):
             return None
         r = next((k for k in range(t, len(insns)) if insns[k].op in STOP), None)
         if r is None or r not in rets or not _plain(insns[r]) or insns[r].sym("addr") != "REL":
@@ -58,12 +86,19 @@ def calls(insns: list[Insn]) -> dict[int, tuple[int, int]] | None:
                 dest = index.get(_branch_target(insns[k]))
                 if dest is None or not k < dest <= r:
                     return None
-        if insns[c - 1].cls != "mov__RI" or not _plain(insns[c - 1]):
-            return None
-        out[c] = (t, r)
-    bodies = {(t, r) for t, r in out.values()}
+        return (t, r) if _set_back(insns, c) is not None else None
+
+    out = {c: b for c in call_ks if (b := body(c))}
+    bodies = set(out.values())
     if rets - {r for _, r in bodies}:
         return None
+    # The other CALLs never come back (every RET is a body's): plain jumps, as long as none lands in a body. One such
+    # `CALL +2` kept 119 of Elliot's 123 programs of 300 and more cases in the switch, which RADV did not finish.
+    for c in call_ks:
+        if c not in out:
+            dest = index.get(insns[c].pc + 16 + 4 * insns[c].sv("Sa"), -1)
+            if any(t <= dest <= r for t, r in bodies):
+                return None
     for k, i in enumerate(insns):
         if i.op == "BRA" and not any(t <= k <= r for t, r in bodies):
             dest = index.get(_branch_target(i), -1)
@@ -79,32 +114,39 @@ def returns(insns: list[Insn], stmts: list[str], inline: dict[int, tuple[int, in
     CALL's pc + 16. stmts: the translation of each instruction, whose `rN = ` are the writes."""
     index = {i.pc: k for k, i in enumerate(insns)}
     for c, (t, r) in inline.items():
-        ret, call, set_back = insns[r], insns[c], insns[c - 1]
+        ret, call, at = insns[r], insns[c], _set_back(insns, c)
+        set_back = insns[at]
+        landed = {insns[at + 1].pc + 16 * k for k in range(c - at)}
+        if any(i.op in ("BRA", "CALL") and i.pc + 16 + 4 * i.sv("sImm" if i.op == "BRA" else "Sa") in landed for i in insns):
+            return False  # reached without setting the address
         joins = {t} | {index[_branch_target(insns[k])] for k in range(t, r) if insns[k].op == "BRA"}
         reg = ret.v("Ra")
         last = next((k for k in range(r - 1, t - 1, -1) if _writes(stmts[k], reg)), None)
         if last is not None:
             mov = insns[last]
-            if mov.cls != "mov__RR" or not _plain(mov) or max(joins) > last:
+            if _copied(mov) is None or not _plain(mov) or max(joins) > last:
                 return False
             if any(insns[k].op == "BRA" for k in range(last, r)):
                 return False
-            reg = mov.v("Rb")
+            reg = _copied(mov)
             if any(_writes(stmts[k], reg) for k in range(t, last)):
                 return False
         back = (ret.pc + 16 + 4 * ret.sv("Ra_offset")) & 0xFFFFFFFF
+        if any(_writes(stmts[k], reg) for k in range(at + 1, c)):
+            return False
         if set_back.v("Rd") != reg or (set_back.v("Sb") + back) & 0xFFFFFFFF != call.pc + 16:
             return False
     return True
 
 
 def splice(
-    stmts: list[str], branches: dict[int, tuple[int, str | None]], inline: dict[int, tuple[int, int]]
+    stmts: list[str], branches: dict[int, tuple[int, str | None]], inline: dict[int, tuple[int, int]],
+    guards: dict[int, str] | None = None,
 ) -> tuple[list[str], dict[int, tuple[int, str | None]]]:
     """stmts and branches (as glsl/core.py builds them for flow.structure) with a copy of each body [t, RET) after its
     CALL, which then falls into it and out of it to the instruction after the CALL; the bodies and RETs in place become
     empty and lose their branches. The body's statements were translated in place, after a branch target that
-    cleared the constant fold, so they hold for any caller."""
+    cleared the constant fold, so they hold for any caller. guards: CALL index -> the condition it is taken under."""
     dead = {k for t, r in inline.values() for k in range(t, r + 1)}
     pos: dict[int, int] = {}
     copies: dict[int, int] = {}  # CALL index -> where its copy starts
@@ -121,6 +163,8 @@ def splice(
     for k, (u, c) in branches.items():
         if k not in dead:
             b2[pos[k]] = (pos.get(u, pos[len(stmts)]), c)
+    for k, cond in (guards or {}).items():
+        b2[pos[k]] = (pos[k + 1], f"!({cond})")  # not taken: past the copy
     for k, (t, r) in inline.items():
         for j in range(t, r):
             if j in branches:

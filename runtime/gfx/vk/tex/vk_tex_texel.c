@@ -330,7 +330,7 @@ int vk_texture_decoded_copy(const tex_t *t, VkFormat format, uint32_t level, uin
         if (e->pub.mirrored) {
             vk_mem_changed(e->pub.addr, e->t.L.size, 0, &e->wgen);
             e->uploaded = 1;
-            e->pub.gpu_owned = 1;
+            e->pub.gpu_owned = 1, e->gpu_levels = ~0u;
         }
     } else {
         vk_upload_flush(1);

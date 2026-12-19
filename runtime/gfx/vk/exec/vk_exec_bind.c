@@ -14,6 +14,7 @@
 #include "nvn_hmap.h"
 #include "tex.h"
 #include "vk.h"
+#include "vk_bufview.h"
 #include "vk_draw_internal.h"
 #include "vk_seg.h"
 #include "vk_exec.h"
@@ -331,6 +332,9 @@ uint64_t vk_exec_ssbo_wbits(const GfxShader *s, int st) {
         if (slot >= 0 && slot < 16) bits |= 1ull << (slot + (ubo ? 16 : 0));
         else if (ubo_ptr_res(r)) bits |= NVN_PROGW_OTHER;
     }
+    n = gfx_shader_resources(s, GFX_RES_IMG, &res);
+    for (int i = 0; i < n; i++)
+        if ((res[i].type & 0xff) == 2) bits |= NVN_PROGW_OTHER;   // a typed buffer: guest memory too (texel_view)
     return bits;
 }
 
@@ -640,8 +644,7 @@ static const RsList *rs_list(const VkExec *ex, const VkPipeInfo *info) {
                     rs_add(tmp, &n, ex, &ex->ubo[st][r->cbuf_slot - 3], sizeof(p_bind_buf));
                     ptr[np++] = (RsPtr){st, r};
                 }
-            } else if ((b->kind == GFX_RES_TEX || b->kind == GFX_RES_IMG) && b->type != VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER &&
-                       b->type != VK_DESCRIPTOR_TYPE_STORAGE_TEXEL_BUFFER) {
+            } else if (b->kind == GFX_RES_TEX || b->kind == GFX_RES_IMG) {
                 // The handle words may change even when the uniform binding does not.
                 if (ubo_ptr_res(r)) { ok = 0; break; }
                 int img = b->kind == GFX_RES_IMG, cap = img ? 32 : NVN_TEX_SLOTS;
@@ -913,6 +916,53 @@ static int ubo_rebind(VkExec *ex, const VkPipeInfo *info) {
     return 1;
 }
 
+// The handle of element k of a texture or image resource whose handles Unreal keeps in its uniform block (the dump).
+uint64_t vk_exec_ubo_handle(const VkExec *ex, int st, const GfxShaderRes *r, int k) {
+    if (!ubo_ptr_res(r)) return 0;
+    GfxShaderRes word = *r;
+    word.handle += 2 * k;
+    return ubo_ptr(ex, st, &word);
+}
+
+// The view of element k of a buffer texture or buffer image: the guest range its descriptor names, at its storage, as
+// ssbo_info binds a storage buffer. A zero buffer when the handle names none.
+static VkBufferView texel_view(VkExec *ex, int st, const GfxShaderRes *r, int k, int img) {
+    int slot = r->slot + k, nvn = 0;
+    uint64_t h = 0, addr = 0;
+    uint32_t texels = 0, bytes = 0;
+    if (ubo_ptr_res(r)) {
+        GfxShaderRes word = *r;
+        word.handle += 2 * k;
+        h = ubo_ptr(ex, st, &word);
+        if (ru_cap) ru_note_bad(RUB_UBO_PTR);
+    } else if (img) h = slot >= 0 && slot < 32 ? ex->img[st][slot] : 0;
+    else h = slot >= 0 && slot < NVN_TEX_SLOTS ? ex->tex[st][slot] : 0;
+    if (ru_cap) ru_note_bad(RUB_VOLATILE);   // the view is not followed by the reuse of recordings
+    if (!h) return Z.zview;
+    if (!vk_texture_buffer((int)(h & 0xfffff), &addr, &texels, &nvn)) {
+        warn_once(W_TEXEL_SLOT, "texture %#llx is read as a buffer and is none: a zero buffer is bound", (unsigned long long)h);
+        return Z.zview;
+    }
+    VkFormat f;
+    if (!vk_bufview_format(nvn, img, &f, &bytes)) {
+        warn_once(W_TEXEL_FORMAT, "buffer texture format %#x (storage %d) has no texel buffer format: a zero buffer is bound",
+                  (unsigned long long)nvn, img);
+        return Z.zview;
+    }
+    if (img && r->format && bytes == 4) f = VK_FORMAT_R32_UINT;   // declared r32ui for its atomics
+    const VkPhysicalDeviceLimits *l = &vk_ctx()->props.limits;
+    uint64_t align = l->minTexelBufferOffsetAlignment ? l->minTexelBufferOffsetAlignment : 1;
+    uint64_t max = (uint64_t)l->maxTexelBufferElements * bytes;
+    VkDescriptorBufferInfo bi;
+    if (!texels || !bind_range(ex, addr, (uint64_t)texels * bytes, align, max, VK_MUSE_SSBO, img, &bi) || bi.range < bytes) {
+        warn_once(W_TEXEL_RANGE, "buffer texture at %#llx is not backed or not aligned: a zero buffer is bound", (unsigned long long)addr);
+        return Z.zview;
+    }
+    bi.range -= bi.range % bytes;
+    if (img && bi.buffer != VK_NULL_HANDLE) note_written(ex, addr, bi.range);
+    return vk_bufview_get(bi.buffer, bi.offset, bi.range, f);
+}
+
 // The descriptors of binding b into o, its count of slots at nd of the packed array (bind_resources; AOER_SEG's rows).
 // Returns their kind: 0 buffer, 1 image, 2 texel buffer view.
 static int fill_binding(VkExec *ex, const VkPipeBinding *b, VkDescSlot *o, uint32_t nd, uint64_t xkey, uint8_t *xkeep,
@@ -941,10 +991,10 @@ static int fill_binding(VkExec *ex, const VkPipeBinding *b, VkDescSlot *o, uint3
         int img = b->kind == GFX_RES_IMG;
         if (b->type == VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER || b->type == VK_DESCRIPTOR_TYPE_STORAGE_TEXEL_BUFFER) {
             kind = 2;
-            for (uint32_t k = 0; k < cnt; k++) {   // buffer textures are not replayed yet
+            for (uint32_t k = 0; k < cnt; k++) {
                 o[k].w[0] = 0, o[k].w[1] = 0, o[k].w[2] = 0;
-                o[k].view = Z.zview;
-                if (need_w) bv[nd + k] = Z.zview;
+                o[k].view = texel_view(ex, st, r, (int)k, img);
+                if (need_w) bv[nd + k] = o[k].view;
             }
         } else if (xuse) {
             kind = 1;
@@ -1058,9 +1108,7 @@ void bind_resources(VkExec *ex, const VkPipeInfo *info) {
         if (!info->bl) seg_bad(SEGB_CLASSIC);
         for (uint32_t i = 0; i < info->n_bindings; i++) {
             const VkPipeBinding *b = &info->bindings[i];
-            if (!b->row && b->kind != VK_PIPE_SUPPORT && b->type != VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER &&
-                b->type != VK_DESCRIPTOR_TYPE_STORAGE_TEXEL_BUFFER)
-                seg_bad(SEGB_DESC);
+            if (!b->row && b->kind != VK_PIPE_SUPPORT) seg_bad(SEGB_DESC);
         }
     }
     // A null handle where the descriptor type needs one makes the driver read through NULL (RADV 26.2 inside

@@ -69,8 +69,8 @@ static VkPipeline lib_create(int kind, const VkPipeState *s, const GKey *k, VkPi
                                            .dynamicStateCount = P.n_dyn, .pDynamicStates = P.dyn};
     VkGraphicsPipelineCreateInfo pi = {.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO, .pNext = &ri,
                                        .flags = VK_PIPELINE_CREATE_LIBRARY_BIT_KHR, .pDynamicState = &dy};
-    VkShaderModule m = VK_NULL_HANDLE;
-    VkPipelineShaderStageCreateInfo st = {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, .pName = "main"};
+    VkShaderModule m = VK_NULL_HANDLE, gm = VK_NULL_HANDLE;
+    VkPipelineShaderStageCreateInfo two[2], st = {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, .pName = "main"};
     VkPipelineShaderStageRequiredSubgroupSizeCreateInfo rq;
     VkVertexInputAttributeDescription va[32];
     VkVertexInputBindingDescription vb[17];
@@ -116,13 +116,18 @@ static VkPipeline lib_create(int kind, const VkPipeState *s, const GKey *k, VkPi
         uint64_t vw, sw, n2 = 0;
         const uint32_t *vcode = gfx_shader_spirv(s->vs, &vw), *scode = vcode;
         sw = vw;
-        if (pk->missing && (patched = spirv_add_outputs(vcode, vw, pk->missing, pk->fin, &n2))) vcode = patched, vw = n2;
+        const GfxShader *gs = gfx_shader_gs(s->vs);
+        if (gs && !(gm = geometry_module(gs, pk->missing, pk->fin))) goto out;
+        if (gs) {}   // its outputs, not the vertex shader's, are the fragment shader's inputs
+        else if (pk->missing && (patched = spirv_add_outputs(vcode, vw, pk->missing, pk->fin, &n2))) vcode = patched, vw = n2;
         else if (pk->missing) LOG_ONCE("vk_pipeline: cannot add missing vertex outputs (mask %#x)", pk->missing);
         if (depth_convert(pk->minus_w, s->vs, &vcode, &vw, &patched) < 0) goto out;
         if (!(m = make_module(vcode, vw))) goto out;
         st.stage = VK_SHADER_STAGE_VERTEX_BIT, st.module = m;
         pin_subgroup32(&st, &rq, scode, sw);
-        pi.stageCount = 1, pi.pStages = &st, pi.pViewportState = &vp, pi.pRasterizationState = &rs;
+        two[0] = st, two[1] = (VkPipelineShaderStageCreateInfo){.sType = st.sType, .stage = VK_SHADER_STAGE_GEOMETRY_BIT, .module = gm,
+                                                                .pName = "main"};
+        pi.stageCount = gm ? 2 : 1, pi.pStages = two, pi.pViewportState = &vp, pi.pRasterizationState = &rs;
         pi.layout = lay;
     } else if (kind == LIB_FS) {
         pipe_test_stall(NULL, s->fs);
@@ -179,6 +184,7 @@ static VkPipeline lib_create(int kind, const VkPipeState *s, const GKey *k, VkPi
     else cache_built(cid, pc, &fb);
 out:
     if (m) vkDestroyShaderModule(P.device, m, NULL);
+    if (gm) vkDestroyShaderModule(P.device, gm, NULL);
     free(patched);
     return pipe;
 }

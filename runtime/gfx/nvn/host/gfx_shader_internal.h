@@ -33,6 +33,8 @@ struct GfxShader {
     uint32_t int_inputs;                                   // "int_inputs" (glsl/int_hints.py): Locations used as integers
     uint32_t raw_outputs;                                  // "raw_outputs": outputs that only move flat inputs' bits
     const struct GfxShader *variant_of;                    // gfx_shader_variant: the generic shader; NULL for one
+    int is_gs;                                             // a geometry program (counts as GFX_STAGE_VS)
+    const struct GfxShader *gs;                            // gfx_shader_with_gs: the geometry program after this one
     struct GfxShader *cs_variant;                          // task/mesh: the compute form (gfx_shader_cs_variant)
     int cs_of_mesh;                                        // this is the compute form of a task or mesh program
     int bindless;                                          // "bindless" (glsl/bindless.py): banks and buffers by row

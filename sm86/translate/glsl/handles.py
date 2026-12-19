@@ -17,6 +17,7 @@ from glsl.common import PT, RZ, URZ, Unsupported, reg
 GRAPHICS = (2, (0x168, 0x568), (0x568, 0x968))
 WRITE = re.compile(r"\b(u?r)(\d+) = ")
 OR = {252: "ab", 250: "ac", 238: "bc"}
+ALTS_MAX = 24  # textures one instruction may choose from
 
 
 @dataclass(frozen=True)
@@ -30,10 +31,14 @@ class Val:
     via: frozenset = frozenset()  # pcs of the instructions that made it
 
     uniform: tuple[int, ...] = ()  # fixed c[3] words ORed together, never alternative paths
+    alts: frozenset = frozenset()  # every such combination that may reach here, when paths disagree
 
     def __or__(self, o: "Val") -> "Val":
         return Val(self.tex | o.tex, self.samp | o.samp, self.addr if self.addr == o.addr else None, self.via | o.via,
-                   self.uniform if self.uniform == o.uniform else ())
+                   self.uniform if self.uniform == o.uniform else (), self.ways() | o.ways())
+
+    def ways(self) -> frozenset:
+        return self.alts or (frozenset({self.uniform}) if self.uniform else frozenset())
 
 
 @dataclass
@@ -45,6 +50,9 @@ class Handles:
     # UE stores raw NVN handle words in uniform block zero (c[3]). They
     # are combined by bitwise OR, independently of texture binding slots.
     uniform: dict[int, tuple] = field(default_factory=dict)
+    # A handle several paths set differently: the keys it may be. The register holds the handle itself, so the
+    # instruction samples each and keeps the one whose words it matches (tex.TexOps.tex_alts).
+    alts: dict[int, list[tuple]] = field(default_factory=dict)
 
     def key(self, pc: int) -> tuple:
         """(bank, word, sampler word, array length or 0) of the texture instruction at pc."""
@@ -61,7 +69,7 @@ class Handles:
 
 
 def in_register(i: Insn) -> bool:
-    return i.op in ("TEX", "TLD", "TLD4", "TXD", "TMML", "TXQ") and not i.has("bank5")
+    return i.op in ("TEX", "TLD", "TLD4", "TXD", "TMML", "TXQ", "SUATOM", "SUST") and not i.has("bank5")
 
 
 def handle_reg(i: Insn) -> tuple[str, int]:
@@ -69,6 +77,8 @@ def handle_reg(i: Insn) -> tuple[str, int]:
     nak_nir_lower_tex.c); the scalar form packs coordinates first (tex_regs)."""
     if i.has("URc"):
         return "ur", i.v("URc")
+    if i.op in ("SUATOM", "SUST"):
+        return "r", i.v("Rc")
     # In the scalar encoding the coordinates precede the handle. A
     # third coordinate occupies Rb, leaving Rb+1 for the handle.
     if i.sym("scr") == "SCR" and i.op in ("TEX", "TLD4") and i.sym("paramA") in ("3D", "CUBE", "ARRAY_2D"):
@@ -118,11 +128,19 @@ def trace(insns: list[Insn], writes: dict[int, set], succ: dict[int, list[int]],
             return load(c[1] + (at.addr if at and at.addr else 0), True, i.pc)
         if i.op in ("MOV", "UMOV") or (i.op == "IMAD" and i.v("Ra", RZ) == RZ and i.v("Rb", RZ) == RZ and not i.has("Sb")):
             v = operand(i, "c" if i.op == "IMAD" else "b", st)
-            return v and Val(v.tex, v.samp, v.addr, v.via | {i.pc}, v.uniform)
+            return v and Val(v.tex, v.samp, v.addr, v.via | {i.pc}, v.uniform, v.alts)
+        if i.cls == "r2ur__noOR":
+            v = st.get(("r", i.v("Ra")))
+            return v and Val(v.tex, v.samp, v.addr, v.via | {i.pc}, v.uniform, v.alts)
         if i.op in ("LOP3", "ULOP3") and i.v("imm8") in OR:
             a, b = (operand(i, s, st) for s in OR[i.v("imm8")])
             if a and b and a.uniform and b.uniform:
                 return Val(uniform=tuple(sorted(set(a.uniform + b.uniform))))
+            if a and b and a.ways() and b.ways():
+                # more than a texture and a sampler word: an OR of paths that do not meet
+                both = {tuple(sorted(set(x + y))) for x in a.ways() for y in b.ways()}
+                both = frozenset(w for w in both if len(w) <= 2)
+                return Val(uniform=next(iter(both)) if len(both) == 1 else (), alts=both) if both else None
             return Val(a.tex | b.tex, a.samp | b.samp, None, a.via | b.via | {i.pc}) if a and b else None
         if i.op in ("LEA", "ULEA") and i.has("Sb") and i.v("scaleU5") == 3 and i.sym("hilo") == "LO":
             return Val(addr=i.v("Sb"))
@@ -141,7 +159,7 @@ def trace(insns: list[Insn], writes: dict[int, set], succ: dict[int, list[int]],
             for w in writes[i.pc]:
                 old = st.pop(w, None)
                 if w == dst and v:
-                    st[w] = v | old if guarded and old and (old.tex or old.samp or old.uniform) else v
+                    st[w] = v | old if guarded and old and (old.tex or old.samp or old.ways()) else v
             nxt = []
             for s in succ[k]:
                 if s >= len(insns):
@@ -209,6 +227,15 @@ def trace(insns: list[Insn], writes: dict[int, set], succ: dict[int, list[int]],
         if v and len(v.uniform) in (1, 2):
             out.uniform[i.pc] = (3, v.uniform[0], v.uniform[1] if len(v.uniform) == 2 else -1, 0)
             continue
+        ways = v.ways() if v else frozenset()
+        # a lone word that is part of a pair is that pair before its OR
+        ways = sorted(w for w in ways if not any(set(w) < set(o) for o in ways))
+        if ways and not v.tex and len(ways) <= ALTS_MAX:
+            keys = [(3, w[0], w[1] if len(w) == 2 else -1, 0) for w in ways]
+            out.uniform[i.pc] = keys[0]
+            if len(keys) > 1:
+                out.alts[i.pc] = keys
+            continue
         if not v or not v.tex or len(v.samp) > 1:
             raise Unsupported(f"{i.cls}: handle from {v}")
         if not v.samp:
@@ -219,7 +246,33 @@ def trace(insns: list[Insn], writes: dict[int, set], succ: dict[int, list[int]],
         if out.key(i.pc)[3]:
             for pc in v.via:
                 out.carry[pc] = carried(by_pc[pc], states[insns.index(by_pc[pc])], operand, bank, tex0, tex1)
+    drop_mistyped(insns, out)
     return out
+
+
+def drop_mistyped(insns: list[Insn], out: Handles) -> None:
+    """Paths that do not meet make up pairs of words the program never uses (handles.trace ORs every texture word with
+    every sampler word). One that another instruction surely reads as a texture of another kind is such a pair."""
+    def kind(i: Insn) -> tuple:
+        return i.sym("paramA"), i.sym("dc") == "DC"
+
+    at = {i.pc: i for i in insns}
+    sure: dict[tuple, set] = {}
+    for pc, key in out.uniform.items():
+        if pc not in out.alts and at[pc].op not in ("TXQ", "SUATOM", "SUST"):
+            sure.setdefault(key, set()).add(kind(at[pc]))
+    for pc, keys in list(out.alts.items()):
+        mine = kind(at[pc])
+        if at[pc].op == "TXQ":
+            continue
+        left = [k for k in keys if mine in sure.get(k, {mine})] or keys
+        out.uniform[pc] = left[0]
+        if len(left) > 1:
+            out.alts[pc] = left
+            for k in left:
+                sure.setdefault(k, {mine})
+        else:
+            del out.alts[pc]
 
 
 def carried(i: Insn, st: dict, operand, bank: int, tex0: int, tex1: int) -> str:

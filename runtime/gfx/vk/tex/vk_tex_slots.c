@@ -223,6 +223,25 @@ const VkTexImage *vk_texture_by_id(int id, view_t *view, int *has_view) {
     return r;
 }
 
+// The guest range and NVN format of the buffer texture registered in slot id; 0 when it holds none.
+int vk_texture_buffer(int id, uint64_t *addr, uint32_t *texels, int *format) {
+    lock_slots_shared();
+    int ok = 0;
+    if (id >= 0 && id < ntslots) {
+        PlatMutex *st = slot_stripe(id);
+        plat_mutex_lock_shared(st);
+        const TexSlot *s = &tslots[id];
+        if (s->used && s->t.d.target == NVN_TEXTURE_TARGET_BUFFER && s->t.mem) {
+            *addr = (uint64_t)(uintptr_t)s->t.mem, *texels = s->t.d.width;
+            *format = s->has_view && s->v.set_format ? s->v.format : s->t.d.format;
+            ok = 1;
+        }
+        plat_mutex_unlock_shared(st);
+    }
+    unlock_slots_shared();
+    return ok;
+}
+
 // The NVN format and address the game registered in slot id (the dump compares them with the image the slot resolves
 // to: a slot may resolve to an image another texture at that address made, in its own format). 0 if not registered.
 uint32_t vk_texture_slot_format(int id, uint64_t *addr) {
@@ -304,7 +323,7 @@ const VkTexImage *vk_texture_by_id_locked(int id, view_t *view, int *has_view) {
             uint32_t cgen = s->cgen;
             view_t sv = s->v, scv = s->cview;
             uint8_t shv = s->has_view, schv = s->chas_view;
-            int drop_slots = e->pub.mirrored && !e->pub.gpu_owned;
+            int drop_slots = e->pub.mirrored && (!e->pub.gpu_owned || e->gpu_levels != ~0u);
             if (drop_slots) unlock_slots();   // tex_lock keeps e alive; let vk_texture_register proceed during uploads
             uint32_t n_up = e->n_up;
             make_fresh_snap(e);

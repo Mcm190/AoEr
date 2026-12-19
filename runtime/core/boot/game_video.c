@@ -62,5 +62,12 @@ int game_video_options(char *out, size_t capacity) {
         w, h, w, h, fps, pct, distance / 100, distance % 100, q, q,
         cfg_bool("AOER_MOTION_BLUR") ? 4 : 0, cfg_bool("AOER_CHROMATIC_ABERRATION") ? 1 : 0,
         cfg_bool("AOER_VIGNETTE") ? 5 : 1);
-    return n > 0 && (size_t)n < capacity ? n : 0;
+    if (n <= 0 || (size_t)n >= capacity) return 0;
+    const char *more = getenv("AOER_UE_OPTIONS");   // diagnosis: more options, as "-ini:Engine:[SystemSettings]:r.Fog=0"
+    if (more && *more) {
+        int m = snprintf(out + n, capacity - (size_t)n, " %s", more);
+        if (m > 0 && (size_t)(n + m) < capacity) n += m;
+        else out[n] = 0;
+    }
+    return n;
 }

@@ -219,25 +219,35 @@ class AluOps:
                 return self.const(bank, word * 4 + 4)
         raise Unsupported(f"{i.cls}: 64-bit operand {slot}")
 
+    def f2f(self, i: Insn) -> str:
+        """F2F.F16.F32: one half in the low 16 bits (F2FP packs two)."""
+        if i.cls != "f2f_f32_downconvert__RRR_RRR" or i.sym("dstfmt.srcfmt") != "F16.F32" or i.sym("rnd") != "RN":
+            raise Unsupported(f"{i.cls} {i.sym('dstfmt.srcfmt')}.{i.sym('rnd')}")
+        return self.dst(i, f"packHalf2x16(vec2({self.src_f(i, 'b')}, 0.0))")
+
     def imad(self, i: Insn) -> str:
         """IMAD/UIMAD a * b + c. .WIDE: the 64-bit product (signed unless .U32) plus the 64-bit pair c, into Rd and
         Rd+1; .HI: the product's high word plus c; .X: plus the carry in Pp (PTX mad.wide, mad.hi, madc). The carry
-        out Pu is not modelled."""
+        out Pu is that of the sum (.WIDE: of the 64-bit one)."""
         u = "U" if i.has("URd") else ""
-        if i.v(f"{u}Pu", PT) != PT:
-            raise Unsupported(f"{i.cls}: carry out")
         # .HI and .WIDE are separate classes (imad_hi__, uimad_wide__) with the form as a fixed label, not a field:
         # reading a field "wide" turned 428 of them into a * b + c (NX2navi idea)
         form = i.cls.split("__")[0].split("_")
         a, b = self.src_u(i, "a"), self.src_u(i, "b")
         mode = "HI" if "hi" in form else "WIDE" if "wide" in form else ""
+        pu = i.v(f"{u}Pu", PT)
+        if pu != PT and (mode != "WIDE" or u or i.sym("fmt") == "S32"):
+            raise Unsupported(f"{i.cls}: carry out")
         if mode not in ("WIDE", "HI"):
             e = f"({a} * {b} + {self.neg_u(i, 'c')})"
             if i.sym("X") == "X":
                 e = f"({e} + ({pred(i.v(f'{u}Pp', PT), i.v(f'{u}Pp@not', 0), bool(u))} ? 1u : 0u))"
             return self.dst(i, e)
-        if i.sym("X") == "X":
-            raise Unsupported(f"{i.cls}: .X")
+        carry = ""
+        if i.sym("X") == "X" or "x" in form:
+            if mode == "HI" or i.v(f"{u}Pu", PT) != PT:
+                raise Unsupported(f"{i.cls}: .X")
+            carry = f" + ({pred(i.v(f'{u}Pp', PT), i.v(f'{u}Pp@not', 0), bool(u))} ? 1ul : 0ul)"
         prod = (
             f"uint64_t(int64_t(int({a})) * int64_t(int({b})))"
             if i.sym("fmt") == "S32"
@@ -254,7 +264,9 @@ class AluOps:
             return ""
         (self.uregs if u else self.regs).update((n, n + 1))
         r = "ur" if u else "r"
-        return f"{{ uint64_t w = {prod} + {c}; {r}{n} = uint(w); {r}{n + 1} = uint(w >> 32); }}"
+        if pu != PT:
+            return f"{{ uint64_t wc = {c}, w = {prod} + wc; {r}{n} = uint(w); {r}{n + 1} = uint(w >> 32); p{pu} = w < wc; }}"
+        return f"{{ uint64_t w = {prod} + {c}{carry}; {r}{n} = uint(w); {r}{n + 1} = uint(w >> 32); }}"
 
     def shf(self, i: Insn, u: str = "") -> str:
         """Funnel shift of the 64-bit {c:a} by b; .LO/.HI keep the low/high word; 32-bit formats clamp or wrap the

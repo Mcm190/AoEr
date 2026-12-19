@@ -13,11 +13,13 @@ extern "C" {
 #endif
 extern volatile uint64_t vk_destroy_gen;
 void vk_destroy_note(uint64_t handle);   // vk_exec_dcache.c
+void vk_bufview_buffer_gone(VkBuffer buf);   // vk_bufview.c: the kept views of a buffer go with it
 #ifdef __cplusplus
 }
 #endif
 
 static inline void vk_destroy_counted_buffer(VkDevice d, VkBuffer o, const VkAllocationCallbacks *a) {
+    vk_bufview_buffer_gone(o);
     vk_destroy_note((uint64_t)o);
     vkDestroyBuffer(d, o, a);
 }

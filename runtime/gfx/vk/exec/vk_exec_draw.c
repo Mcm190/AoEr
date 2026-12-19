@@ -81,7 +81,11 @@ void vk_exec_draw_forget(void) {
 // the 2048-slot direct-mapped table this replaced missed 3% of them on conflicts.
 #define SHADER_SETS 2048
 #define SHADER_WAYS 4
-typedef struct { uint64_t serial; int stage; int used; GfxShaderAnswers a; const GfxShader *s; } ShaderEnt;
+typedef struct { uint64_t serial; int stage; int used; GfxShaderAnswers a; const GfxShader *s; uint64_t retry_ns; } ShaderEnt;
+// A program without prepared SPIR-V is looked up again this often: Unreal binds a program while another of its threads
+// still copies the code (seen half zero at a first draw, 19/12/2026), and the key is a hash of that code. Remembered
+// for good, the miss left the material out for the rest of the run.
+#define SHADER_RETRY_NS 100000000ull
 static _Thread_local ShaderEnt (*shader_tab)[SHADER_WAYS];   // per recording thread (vk_exec_draw_thread)
 
 static int find_stage_scan(const prog_t *p, int nvn_stage, const uint8_t **ctl, const uint8_t **code, uint32_t *len) {
@@ -172,7 +176,8 @@ static const GfxShader *cached_shader(VkExec *ex, int st, const uint8_t *ctl, co
                 memmove(&set[1], &set[0], w * sizeof *set);
                 set[0] = hit;
             }
-            return set[0].s;
+            if (set[0].s || plat_now_ns() < set[0].retry_ns) return set[0].s;
+            break;
         }
     }
     const GfxShader *s = gfx_shader_get(ctl, code, &a);
@@ -184,8 +189,10 @@ static const GfxShader *cached_shader(VkExec *ex, int st, const uint8_t *ctl, co
     // with a tenth of the programs removed, 11/11/2026), and a run with 19 programs missing did it 4 000 times a frame
     // (fg3, 11/11/2026)
     if (set) {
-        memmove(&set[1], &set[0], (SHADER_WAYS - 1) * sizeof *set);
-        set[0] = (ShaderEnt){.serial = serial, .stage = st, .used = 1, .a = a, .s = s};
+        int again = set[0].used && set[0].serial == serial && set[0].stage == st && !memcmp(&set[0].a, &a, sizeof a);
+        if (!again) memmove(&set[1], &set[0], (SHADER_WAYS - 1) * sizeof *set);
+        set[0] = (ShaderEnt){.serial = serial, .stage = st, .used = 1, .a = a, .s = s,
+                             .retry_ns = s ? 0 : plat_now_ns() + SHADER_RETRY_NS};
     }
     return s;
 }
@@ -208,7 +215,15 @@ const GfxShader *shader_for(VkExec *ex, int st, int *present) {
         cs_answers(ex, base, &a);
         if (!(a.img_uint | a.img_sint)) return base;
     }
-    return cached_shader(ex, st, ctl, code, &a);
+    const GfxShader *s = cached_shader(ex, st, ctl, code, &a);
+    if (st == NVN_STAGE_VS && s && find_stage(ex->prog, NVN_SHADER_STAGE_GEOMETRY, &ctl, &code, &len)) {
+        GfxShaderAnswers none = {0};
+        const GfxShader *gs = cached_shader(ex, NVN_SHADER_STAGE_GEOMETRY, ctl, code, &none);
+        // without it the draw is left out: the vertex shader's positions are for the geometry shader to place (a fog
+        // volume's layer), and drawn as they are they fill the volume with garbage
+        s = gs ? gfx_shader_with_gs(s, gs) : NULL;
+    }
+    return s;
 }
 
 // The values the GPU reads for s's fixed-address constant words idx[0..n) (all words when idx is NULL) in this draw

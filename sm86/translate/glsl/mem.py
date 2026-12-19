@@ -108,13 +108,22 @@ class MemOps:
 
     def uldc(self, i: Insn) -> str:
         size = {"32": 1, "": 1, "64": 2}.get(i.sym("sz"))
-        if size is None:
+        sub = {"U8": (8, False), "S8": (8, True), "U16": (16, False), "S16": (16, True)}.get(i.sym("sz"))
+        if size is None and not sub:
             raise Unsupported(f"ULDC.{i.sym('sz')}")
         n = i.v("URd")
         if n == URZ:
             return ""
         iv = next(v for k, v in i.f.items() if k.startswith("ConstBankAddress"))
         bank, addr = (v for _, v in iv.slot_values)
+        if sub:   # the byte or halfword of the word holding it, as LDC
+            self.ur_ssbo.pop(n, None), self.ur_derived.pop(n, None)
+            self.uregs.add(n)
+            self.cbufs.add(bank)
+            a = f"({self.ureg(i.v('URa'))} + {addr}u)" if i.has("URa") else f"{addr}u"
+            word, sh = f"cb{bank}.d[{a} >> 4][({a} >> 2) & 3u]", f"int(({a} & 3u) * 8u)"
+            v = f"uint(bitfieldExtract(int({word}), {sh}, {sub[0]}))" if sub[1] else f"bitfieldExtract({word}, {sh}, {sub[0]})"
+            return f"ur{n} = {v};"
         out = []
         for k in range(size):   # a new value: no longer what was traced (track_ssbo leaves ULDC to this)
             self.ur_ssbo.pop(n + k, None), self.ur_derived.pop(n + k, None)
@@ -135,6 +144,7 @@ class MemOps:
             # A pointer in an Unreal uniform block has the same byte offset
             # namespace per bank. Keep both fields in the internal binding ID.
             self.ur_ssbo[n] = (bank << 16) | addr
+            self.ptr_hist.setdefault(("ur", n), set()).add((bank << 16) | addr)
         return " ".join(out)
 
     # ---- global memory as storage buffers
@@ -147,8 +157,6 @@ class MemOps:
         try:
             slot, rel = self.global_addr(i)
         except Unsupported:
-            if not ("sImmOffset" in i.cls or "RaNonRZ" in i.cls) or i.v("Ra") == RZ:
-                raise
             return self.global_search(i)
         if i.op == "STG":
             self.ssbos_written.add(slot)
@@ -226,9 +234,7 @@ class MemOps:
         words = {"32": 1, "64": 2, "128": 4}.get(i.sym("sz"))
         if words is None:
             raise Unsupported(f"{i.op}.{i.sym('sz')}: base not a traced storage buffer")
-        ra, off = i.v("Ra"), i.sv("Ra_offset") & 0xFFFFFFFF
-        self.regs.update((ra, ra + 1))
-        addr = f"uint gc, gl = uaddCarry(r{ra}, {off:#x}u, gc), gh = r{ra + 1} + gc;"
+        addr = self.search_addr(i)
         if i.op == "LDG":
             self.gsearch_load = True
             n = i.v("Rd")
@@ -244,14 +250,47 @@ class MemOps:
         stores = " ".join(f"gst(gl, gh, {k}u, {reg(n + k if n != RZ else RZ)});" for k in range(words))
         return f"{{ {addr} {stores} }}"
 
+    def search_addr(self, i: Insn) -> str:
+        """The declarations of gl and gh, the 64-bit address of a global access whose base is not traced."""
+        off = i.sv("Ra_offset") & 0xFFFFFFFF
+        ra = i.v("Ra") if i.has("Ra") else RZ
+        base = next((i.v(k) for k in ("Ra_URb", "Ra_URc") if i.has(k)), None)
+        if base is not None and base != URZ:
+            self.uregs.update((base, base + 1))
+            self.lost.add(("ur", base))
+            s = f"uint gc, gl = uaddCarry(ur{base}, {off:#x}u, gc), gh = ur{base + 1} + gc;"
+            if ra == RZ:
+                return s
+            self.regs.add(ra)
+            if i.cls.endswith("Ra32"):
+                return f"{s} gl = uaddCarry(gl, r{ra}, gc); gh += gc;"
+            self.regs.add(ra + 1)
+            return f"{s} gl = uaddCarry(gl, r{ra}, gc); gh += r{ra + 1} + gc;"
+        if ra == RZ:
+            raise Unsupported(f"{i.cls}: base not a traced storage buffer")
+        self.regs.update((ra, ra + 1))
+        self.lost.add(("r", ra))
+        return f"uint gc, gl = uaddCarry(r{ra}, {off:#x}u, gc), gh = r{ra + 1} + gc;"
+
+    def atom_search(self, i: Insn, fn: str, args: str) -> str:
+        """An atomic whose base is not traced: GLSL function fn on the word of the buffer found at run time (gat_*)."""
+        addr = self.search_addr(i)
+        self.gsearch_atoms.add(fn)
+        d = i.v("Rd", RZ) if i.op != "RED" else RZ
+        if d == RZ:
+            return f"{{ {addr} gat_{fn}(gl, gh, {args}); }}"
+        return f"{{ {addr} {self.dst(i, f'gat_{fn}(gl, gh, {args})')} }}"
+
     def global_search_fns(self) -> list[str]:
         """gld/gst over the storage buffers the program names (bank 0 base, bound length); every one may be stored
         into when gst is used. No buffer at all: nothing to search."""
-        if not (self.gsearch_load or self.gsearch_store):
+        if not (self.gsearch_load or self.gsearch_store or self.gsearch_atoms):
             return []
+        for reg_ in self.lost:   # every buffer address the register held anywhere in the program
+            self.ssbos |= self.ptr_hist.get(reg_, set())
         if not self.ssbos:
             raise Unsupported("global access with no storage buffer to search")
-        if self.gsearch_store:
+        if self.gsearch_store or self.gsearch_atoms:
             self.ssbos_written |= self.ssbos
         find = []
         for k, o in enumerate(sorted(self.ssbos)):
@@ -270,6 +309,18 @@ class MemOps:
             st = pick.replace("{X(", "").replace(")}", ".d[(w >> 2) + k] = v;")
             out += ["void gst(uint lo, uint hi, uint k, uint v) {", "    int s; uint w = gfind(lo, hi, s);",
                     f"    {st}", "}"]  # fmt: skip
+        for fn in sorted(self.gsearch_atoms):
+            cas = fn == "atomicCompSwap"
+            par, arg = ("uint c, uint v", "c, v") if cas else ("uint v", "v")
+            if fn == "addF32":
+                at = pick.replace("{X(", "{ uint o = ").replace(")}", ".d[w >> 2]; while ((r = atomicCompSwap(@.d[w >> 2], o, "
+                                  "floatBitsToUint(uintBitsToFloat(o) + uintBitsToFloat(v)))) != o) o = r; }")
+                for o in sorted(self.ssbos):   # @: the buffer named just before
+                    at = at.replace("@", f"sb{o:x}", 1)
+            else:
+                at = pick.replace("{X(", f"r = {fn}(").replace(")}", f".d[w >> 2], {arg});")
+            out += [f"uint gat_{fn}(uint lo, uint hi, {par}) {{", "    int s; uint w = gfind(lo, hi, s), r = 0u;",
+                    f"    {at}", "    return r;", "}"]  # fmt: skip
         return out
 
     ATOM: ClassVar[dict[str, str]] = {"ADD": "atomicAdd", "MIN": "atomicMin", "MAX": "atomicMax", "AND": "atomicAnd",
@@ -280,13 +331,19 @@ class MemOps:
         32-bit kind (signed MIN/MAX would need an int view: not handled). RED keeps no result."""
         op, sz = i.sym("op"), i.sym("sz")
         if op == "ADD" and sz.startswith("F32") and i.op == "RED":  # no float atomics in core Vulkan: a retry loop
-            slot, rel = self.global_addr(i)
+            try:
+                slot, rel = self.global_addr(i)
+            except Unsupported:
+                return self.atom_search(i, "addF32", self.src_u(i, "b"))
             self.ssbos_written.add(slot)
             word = f"sb{slot:x}.d[{rel} >> 2]"
             return (f"{{ uint fo = {word}, fp; float fx = uintBitsToFloat({self.src_u(i, 'b')}); "
                     f"while ((fp = atomicCompSwap({word}, fo, floatBitsToUint(uintBitsToFloat(fo) + fx))) != fo) fo = fp; }}")
         if i.cls.startswith("atomg_cas__") and sz == "32" and i.v("Pu", PT) == PT:
-            slot, rel = self.global_addr(i)
+            try:
+                slot, rel = self.global_addr(i)
+            except Unsupported:
+                return self.atom_search(i, "atomicCompSwap", f"{self.src_u(i, 'b')}, {self.src_u(i, 'c')}")
             self.ssbos_written.add(slot)
             expr = f"atomicCompSwap(sb{slot:x}.d[{rel} >> 2], {self.src_u(i, 'b')}, {self.src_u(i, 'c')})"
             return self.dst(i, expr) or f"{expr};"
@@ -294,7 +351,10 @@ class MemOps:
             raise Unsupported(f"{i.op}.{op}.{sz}")
         if i.has("Pu") and i.v("Pu") != PT:
             raise Unsupported(f"{i.op} with predicate out")
-        slot, rel = self.global_addr(i)
+        try:
+            slot, rel = self.global_addr(i)
+        except Unsupported:
+            return self.atom_search(i, self.ATOM[op], self.src_u(i, "b"))
         self.ssbos_written.add(slot)
         e = f"{self.ATOM[op]}(sb{slot:x}.d[{rel} >> 2], {self.src_u(i, 'b')})"
         return f"{e};" if i.op == "RED" or i.v("Rd", RZ) == RZ else self.dst(i, e)
@@ -315,6 +375,7 @@ class MemOps:
             self.ur_ssbo.pop(n, None), self.ur_derived.pop(n, None)
             if src is not None and n != URZ:
                 self.ur_derived[n] = src
+                self.ptr_hist.setdefault(("ur", n), set()).add(src)
             return
         if not i.has("Rd") or i.op == "STG":
             return   # an LDG's destination is a loaded value, a pointer at most: dropped below
@@ -332,6 +393,9 @@ class MemOps:
         if slot is None and i.op in ("IADD3", "LEA", "IMAD", "MOV", "SEL"):
             slot = next((self.reg_ssbo[i.v(r)] for r in ("Ra", "Rb", "Rc") if i.has(r) and i.v(r) in self.reg_ssbo),
                         None)  # fmt: skip
+        if slot is None and i.op in ("IADD3", "LEA", "IMAD", "MOV"):   # from a uniform register holding one
+            slot = next((s for r in ("URa", "URb", "URc") if i.has(r)
+                         and (s := self.ur_ssbo.get(i.v(r), self.ur_derived.get(i.v(r)))) is not None), None)
         self.reg_ssbo.pop(n, None)
         # a 32-bit write leaves the next register alone (agl_common: `SHF R7` between `IADD3 R8, c[0x0][0x510]` and
         # `RED [R8]` dropped R8's buffer: 71 programs, 31/10/2026); pairs and quads clear what they cover
@@ -340,6 +404,7 @@ class MemOps:
             self.reg_ssbo.pop(n + k, None)
         if slot is not None:
             self.reg_ssbo[n] = slot
+            self.ptr_hist.setdefault(("r", n), set()).add(slot)
 
     def ldc(self, i: Insn) -> str:
         """LDC c[bank][Ra + offset]: a constant read at a dynamic address; .U8/.S8/.U16/.S16 take the byte or halfword
@@ -480,12 +545,14 @@ class MemOps:
     def attr_word(self, addr: int, out: bool) -> str:
         if 0x70 <= addr < 0x80:
             if not out:
-                raise Unsupported("ALD of the position")
+                if self.stage != "gs":
+                    raise Unsupported("ALD of the position")
+                return f"gl_in[gv].gl_Position[{(addr - 0x70) >> 2}]"
             return f"gl_Position[{(addr - 0x70) >> 2}]"
         if 0x80 <= addr < 0x280:
             g, c = (addr - 0x80) // 16, ((addr - 0x80) >> 2) & 3
             (self.out_attrs if out else self.in_attrs).add(g)
-            return f"{'out_attr' if out else 'in_attr'}{g}[{c}]"
+            return f"{'out_attr' if out else 'in_attr'}{g}{'[gv]' if self.stage == 'gs' and not out else ''}[{c}]"
         if addr == 0x64 and out:
             self.writes_layer = True
             return "gl_Layer"
@@ -531,4 +598,6 @@ class MemOps:
                 if i.v("Rd") != RZ:
                     self.regs.add(d)
                     stmts.append(f"r{d} = floatBitsToUint({target});")
+        if self.stage == "gs" and not out and stmts:   # Rb: the vertex, as isberd gave it
+            return f"{{ uint gv = min({self.src_u(i, 'b')}, 2u); {' '.join(stmts)} }}"
         return " ".join(stmts)

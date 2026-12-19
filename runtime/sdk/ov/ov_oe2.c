@@ -16,8 +16,10 @@ static void ov_display_version(Cpu *c) {
     memcpy(out, v, strlen(v) < 15 ? strlen(v) : 15);
 }
 
-// int nn::oe::GetCurrentGraphicsScale(): 10, 20 or 30 (eden-nx2 NX2_NOTES.md row 15); 10 until the scale is measured.
-static void ov_graphics_scale(Cpu *c) { ret_x(c, 10); }
+// int nn::oe::GetCurrentGraphicsScale(): 0 full, 1 or 2 when the console asks for a smaller picture. Elliot indexes
+// three-entry tables with it (main+0x5216a0: frame budget 1, 0.88, 0.84; screen percentage 1, 0.8, 0.667); the 10 of
+// eden-nx2's notes read past them, and its 3D was drawn at one pixel.
+static void ov_graphics_scale(Cpu *c) { ret_x(c, 0); }
 
 // Exit-request sections, server maintenance overlay, scale-change notifications: nothing for a host process to do.
 static void ov_nothing(Cpu *c) { (void)c; }

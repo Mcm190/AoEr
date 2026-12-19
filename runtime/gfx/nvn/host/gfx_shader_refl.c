@@ -265,6 +265,7 @@ void gfx_shader_reflect(GfxShader *s) {
     json_str(js, js + strlen(js), "stage", stage, sizeof stage);
     s->stage = !strcmp(stage, "cs") ? GFX_STAGE_CS : !strcmp(stage, "ps") ? GFX_STAGE_FS : GFX_STAGE_VS;
     s->mesh_kind = !strcmp(stage, "task") ? GFX_MESH_TASK : !strcmp(stage, "mesh") ? GFX_MESH_MESH : GFX_MESH_NONE;
+    s->is_gs = !strcmp(stage, "gs");
     char t[32];
     if (s->mesh_kind == GFX_MESH_MESH) {
         GfxMeshOutput m = {.version = 1};

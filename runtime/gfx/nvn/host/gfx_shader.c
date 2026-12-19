@@ -79,7 +79,7 @@ static int reflection_valid(const char *res, uint64_t size) {
     if (!st) return 0;
     st = strchr(st + 7, '"');
     return st && (!strncmp(st, "\"vs\"", 4) || !strncmp(st, "\"ps\"", 4) || !strncmp(st, "\"cs\"", 4) ||
-                  !strncmp(st, "\"task\"", 6) || !strncmp(st, "\"mesh\"", 6));   // task/mesh: gfx_shader_reflect() mesh_kind
+                  !strncmp(st, "\"gs\"", 4) || !strncmp(st, "\"task\"", 6) || !strncmp(st, "\"mesh\"", 6));   // task/mesh: gfx_shader_reflect() mesh_kind
 }
 
 // Every instruction after the header has a word count and the last one ends at the module's end: a module with
@@ -286,6 +286,39 @@ static const GfxShader *prepared_get(const uint8_t *control, const uint8_t *code
 const GfxShader *gfx_shader_get(const uint8_t *control, const uint8_t *code, const GfxShaderAnswers *a) {
     GfxShader *s = (GfxShader *)prepared_get(control, code);
     return gfx_shader_int_variant(s, a);
+}
+
+const GfxShader *gfx_shader_gs(const GfxShader *vs) { return vs->gs; }
+
+const GfxShader *gfx_shader_with_gs(const GfxShader *vs, const GfxShader *gs) {
+    static PlatMutex lock = PLAT_MUTEX_INIT;
+    static GfxShader *made;   // a handful: Unreal has four geometry programs here
+    if (!vs || !gs || !gs->is_gs || vs->mesh_kind != GFX_MESH_NONE) return vs;
+    plat_mutex_lock(&lock);
+    GfxShader *v = made;
+    while (v && !(v->variant_of == vs && v->gs == gs)) v = v->next;
+    if (!v) {
+        uint64_t words;
+        const uint32_t *src = gfx_shader_spirv(vs, &words);
+        v = calloc(1, sizeof *v);
+        uint32_t *w = malloc(words * 4);
+        if (!v || !w) rt_fatal("gfx_shader: out of memory");
+        memcpy(v, vs, offsetof(GfxShader, spirv_fnv));
+        memcpy(w, src, words * 4);
+        v->spirv = w, v->words = words, v->spirv_state = SPIRV_KEPT, v->variant_of = vs, v->gs = gs;
+        v->out_mask = gs->out_mask;
+        memcpy(v->out, gs->out, sizeof v->out);
+        uint8_t ids[64];
+        memcpy(ids, vs->key, 32), memcpy(ids + 32, gs->key, 32);
+        rt_sha256(ids, sizeof ids, v->key);
+        memcpy(v->iid, v->key, 32);
+        v->next = made, made = v;
+        char a[65], b[65];
+        gfx_shader_key_hex(vs->key, a), gfx_shader_key_hex(gs->key, b);
+        rt_log("gfx_shader: vertex shader %.16s runs with geometry shader %.16s", a, b);
+    }
+    plat_mutex_unlock(&lock);
+    return v;
 }
 
 uint64_t gfx_shader_count(void) { return (uint64_t)n_keys; }

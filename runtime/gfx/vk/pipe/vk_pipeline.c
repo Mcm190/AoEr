@@ -945,17 +945,30 @@ void pipe_test_stall(const GfxShader *vs, const GfxShader *fs) {
     }
 }
 
+// The module of a vertex shader's geometry program (gfx_shader_with_gs) with the outputs of `missing` added.
+VkShaderModule geometry_module(const GfxShader *gs, uint32_t missing, const GfxShaderIo fin[32]) {
+    uint64_t n, n2 = 0;
+    const uint32_t *code = gfx_shader_spirv(gs, &n);
+    uint32_t *more = code && missing ? spirv_add_outputs(code, n, missing, fin, &n2) : NULL;
+    if (missing && !more) LOG_ONCE("vk_pipeline: cannot add missing geometry outputs (mask %#x)", missing);
+    VkShaderModule m = code ? make_module(more ? more : code, more ? n2 : n) : VK_NULL_HANDLE;
+    free(more);
+    return m;
+}
+
 VkPipeline create_graphics(const VkPipeState *s, const GKey *k, const Layout *l, uint32_t fs_off) {
     if (k->meshp) return create_mesh(s, k, l);
     pipe_test_stall(s->vs, s->fs);
-    VkShaderModule vm = VK_NULL_HANDLE, fm = VK_NULL_HANDLE;
+    VkShaderModule vm = VK_NULL_HANDLE, fm = VK_NULL_HANDLE, gm = VK_NULL_HANDLE;
+    const GfxShader *gs = gfx_shader_gs(s->vs);
     uint64_t vw, fw;
     const uint32_t *vcode = gfx_shader_spirv(s->vs, &vw);
     uint32_t *vpatched = NULL, *fpatched = NULL;
     if (l->set1) {   // independent layouts: outputs from the vertex shader's union, not from this fragment shader
         GfxShaderIo fin[32];
         uint32_t missing = vs_union_missing(s, fin);
-        if (missing) {
+        if (gs) gm = geometry_module(gs, missing, fin);
+        else if (missing) {
             uint64_t n2 = 0;
             vpatched = spirv_add_outputs(vcode, vw, missing, fin, &n2);
             if (!vpatched) LOG_ONCE("vk_pipeline: cannot add missing vertex outputs (mask %#x)", missing);
@@ -971,7 +984,8 @@ VkPipeline create_graphics(const VkPipeState *s, const GKey *k, const Layout *l,
             else if (vout[i].type != fin[i].type)
                 LOG_ONCE("vk_pipeline: varying %d is type %d in the vertex stage, %d in the fragment stage", i, vout[i].type, fin[i].type);
         }
-        if (missing && !l->set1) {
+        if (gs && !l->set1) gm = geometry_module(gs, missing, fin);
+        else if (missing && !l->set1) {
             uint64_t n2 = 0;
             vpatched = spirv_add_outputs(vcode, vw, missing, fin, &n2);
             if (!vpatched) LOG_ONCE("vk_pipeline: cannot add missing vertex outputs (mask %#x)", missing);
@@ -1006,15 +1020,18 @@ VkPipeline create_graphics(const VkPipeState *s, const GKey *k, const Layout *l,
     vm = no_depth ? VK_NULL_HANDLE : make_module(vcode, vw);
     free(vpatched), free(fpatched);
     VkPipeline pipe = VK_NULL_HANDLE;
-    if (!vm || (s->fs && !fm)) goto out;
+    if (gs && !gm && !s->fs && !l->set1) gm = geometry_module(gs, 0, NULL);
+    if (!vm || (s->fs && !fm) || (gs && !gm)) goto out;
 
-    VkPipelineShaderStageCreateInfo stages[2] = {
+    VkPipelineShaderStageCreateInfo stages[3] = {
         {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, .stage = VK_SHADER_STAGE_VERTEX_BIT, .module = vm, .pName = "main"},
         {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, .stage = VK_SHADER_STAGE_FRAGMENT_BIT, .module = fm, .pName = "main"}};
     VkPipelineShaderStageRequiredSubgroupSizeCreateInfo rqv, rqf;
     uint64_t sw;
     const uint32_t *scode = gfx_shader_spirv(s->vs, &sw);   // vcode may be a patched copy that is freed by now
     pin_subgroup32(&stages[0], &rqv, scode, sw);
+    if (gs) stages[s->fs ? 2 : 1] = (VkPipelineShaderStageCreateInfo){.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+                                                                      .stage = VK_SHADER_STAGE_GEOMETRY_BIT, .module = gm, .pName = "main"};
     if (s->fs) pin_subgroup32(&stages[1], &rqf, gfx_shader_spirv(s->fs, &sw), sw);
     VkVertexInputAttributeDescription va[32];
     VkVertexInputBindingDescription vb[17];
@@ -1069,7 +1086,7 @@ VkPipeline create_graphics(const VkPipeState *s, const GKey *k, const Layout *l,
                                         .pColorAttachmentFormats = (const VkFormat *)k->color,
                                         .depthAttachmentFormat = (VkFormat)k->depth, .stencilAttachmentFormat = (VkFormat)k->stencil};
     VkGraphicsPipelineCreateInfo pi = {.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO, .pNext = &ri,
-                                       .stageCount = s->fs ? 2 : 1, .pStages = stages, .pVertexInputState = &vi,
+                                       .stageCount = (s->fs ? 2 : 1) + (gs != NULL), .pStages = stages, .pVertexInputState = &vi,
                                        .pInputAssemblyState = &ia, .pViewportState = &vp, .pRasterizationState = &rs,
                                        .pMultisampleState = &ms, .pDepthStencilState = &ds, .pColorBlendState = &cb,
                                        .pDynamicState = &dy, .layout = l->layout};
@@ -1096,6 +1113,7 @@ VkPipeline create_graphics(const VkPipeState *s, const GKey *k, const Layout *l,
 out:
     if (vm) vkDestroyShaderModule(P.device, vm, NULL);
     if (fm) vkDestroyShaderModule(P.device, fm, NULL);
+    if (gm) vkDestroyShaderModule(P.device, gm, NULL);
     return pipe;
 }
 

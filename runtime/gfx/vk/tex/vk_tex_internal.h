@@ -42,6 +42,8 @@ typedef struct Tex {
     uint64_t wr_fence;            // any entry: newest submission recorded to write its image (render, copy, clear,
                                   // storage binding); ReadTexels waits for it instead of draining the replay queue
     uint8_t listed;               // in owned[]
+    uint32_t gpu_levels;          // while gpu_owned: the image levels the GPU wrote (~0: all); the others follow the storage
+    uint32_t up_levels;           // upload_ takes only these levels (0: all), for refresh_levels
     uint32_t wt_n;                // WriteTexels into the storage since the last upload
     struct Tex *rel_prev, *rel_next;   // while released: the list of released entries, oldest first
     uint64_t rel_bytes;           // while released: its own memory, counted in released_bytes
@@ -214,6 +216,8 @@ int gpu_base_kept(const Tex *e);     // those bytes unchanged since: 1; changed:
 int rewritten_since_gpu(const Tex *e);   // the CPU rewrote e's storage after its GPU write: that render is not written back
 extern uint64_t trace_addr;
 int tracing(uint64_t addr);
+void refresh_levels(Tex *e, int snap);   // the levels of a GPU-owned texture only the CPU writes
+int tracing_tex(const tex_t *t);   // by AOER_TRACE_SIZE too
 
 // vk_tex_twin.c: depth twins of colour textures sampled with a depth compare
 void tex_twin_copy(Tex *e, VkCommandBuffer cb, const uint8_t *stg, VkDeviceSize total, const VkBufferImageCopy *rg, uint32_t n);

@@ -61,6 +61,7 @@ class Builder(AluOps, MemOps, TexOps, ThreadOps):
         self.uses_lop3 = False
         self.uses_subgroup = self.uses_shfl = self.uses_shared = self.uses_prmt = self.uses_arith = False
         self.uses_nminmax = False
+        self.txq_ms: set[tuple] = set()  # those it reads the sample count of (txqms_*)
         self.txq_tex: set[tuple[int, int]] = set()  # textures TXQ reads the size of (txqsz_* functions)
         self.uses_shadow_lod = False
         self.uses_demote = False
@@ -86,6 +87,9 @@ class Builder(AluOps, MemOps, TexOps, ThreadOps):
         )  # registers the current instruction gave a fold state  # register -> the c[0] offset of the storage buffer its address is in
         self.textures: dict[tuple[int, int], str] = {}  # (handle bank, handle index) -> GLSL sampler type
         self.uses_ldsm = self.uses_hmma = self.uses_movm = False  # LDSM_FN, HMMA_FN, MOVM_FN in the head
+        self.gsearch_atoms: set[str] = set()  # gat_* functions
+        self.lost: set[tuple[str, int]] = set()  # registers whose buffer global_search looks up
+        self.ptr_hist: dict[tuple[str, int], set[int]] = {}  # register -> every buffer address it was given
         self.gsearch_load = self.gsearch_store = False  # global_search used: gld/gst go into the head
 
     # ---- operands
@@ -216,9 +220,11 @@ class Builder(AluOps, MemOps, TexOps, ThreadOps):
             return self.dst_f(i, f"({pred(i.v('Pp'), i.v('Pp@not'))} ? {self.src_f(i, 'a')} : {self.src_f(i, 'b')})")
         if op in ("FSETP", "ISETP", "UISETP"):
             return self.setp(i)
-        if op in ("F2FP", "R2UR", "I2F", "UP2UR", "P2R", "TXQ", "FLO", "SGXT", "IABS", "UBREV", "PRMT", "UFLO",
+        if op in ("F2FP", "F2F", "R2UR", "I2F", "UP2UR", "P2R", "FLO", "SGXT", "IABS", "UBREV", "PRMT", "UFLO",
                   "R2P", "ULEA", "USEL", "UPLOP3", "SUST", "SULD", "SURED", "SUATOM"):  # fmt: skip
             return getattr(self, op.lower())(i)
+        if op == "TXQ":
+            return self.tex_alts(i)
         if op == "IPA":
             return self.ipa(i)
         if op == "ULDC":
@@ -228,15 +234,15 @@ class Builder(AluOps, MemOps, TexOps, ThreadOps):
         if op == "LDC":
             return self.ldc(i)
         if op == "TXD":
-            return self.txd(i)
+            return self.tex_alts(i)
         if op == "ATOMS":
             return self.atom_shared(i)
         if op in ("TEX", "TLD4"):
-            return self.tex(i)
+            return self.tex_alts(i)
         if op == "TLD":
-            return self.tld(i)
+            return self.tex_alts(i)
         if op == "TMML":
-            return self.tmml(i)
+            return self.tex_alts(i)
         if op in ("S2R", "S2UR"):
             return self.s2r(i)
         if op in ("LDS", "STS"):
@@ -281,6 +287,10 @@ class Builder(AluOps, MemOps, TexOps, ThreadOps):
             return self.dst(i, f"uint(bitCount({self.src_u(i, 'b')}))")
         if op in ("HADD2", "HFMA2", "HMUL2", "BREV", "HSETP2", "MATCH", "POPC", "REDUX"):
             return getattr(self, op.lower())(i)
+        if self.stage == "gs" and op in ("ISBERD", "OUT", "LEPC", "BMOV"):
+            return self.gs_op(i)
+        if op == "PIXLD":
+            return self.pixld(i)
         if op == "FSWZADD":
             return self.fswzadd(i)
         if op in ("ALD", "AST"):
@@ -373,6 +383,29 @@ def brx_targets(insns: list[Insn], c1: bytes) -> set[int]:
     return found
 
 
+TABLE_MAX = 64  # jump table targets a BRX is written out for; above, the switch
+
+
+def jump_tables(stmts: list[str], branches: dict, tables: dict, index: dict[int, int]) -> tuple[list[str], dict, dict[int, int]]:
+    """stmts and branches with each BRX as one conditional jump per target of its table, the last one taken when no
+    other is, and where each instruction went. A switch over the whole program for one table made RADV's compiler take
+    seconds to minutes (100 programs of Elliot)."""
+    at: dict[int, int] = {}
+    s2: list[str] = []
+    for k, s in enumerate(stmts):
+        at[k] = len(s2)
+        s2 += [""] * len(tables[k][2]) if k in tables else [s]
+    at[len(stmts)] = len(s2)
+    b2 = {at[k]: (at.get(t, at[len(stmts)]), c) for k, (t, c) in branches.items()}
+    for k, (to, guard, pcs) in tables.items():
+        for n, pc in enumerate(pcs):
+            cond = [f"({guard})"] if guard else []
+            if n < len(pcs) - 1:
+                cond.append(f"({to} == {pc}u)")
+            b2[at[k] + n] = (at[index[pc]], " && ".join(cond) or None)
+    return s2, b2, at
+
+
 def compute_shape(control: bytes) -> tuple[int, int, int, int]:
     """Workgroup size (x, y, z) and shared memory bytes of a compute program: words 0x58-0x64 of its 0xd8-byte NVN2
     control section (measured 31/10/2026 over the 728 compute stages: sizes 64x1x1, 32x1x1, 8x8x1, 4x4x4..., and no
@@ -393,7 +426,7 @@ def translate(
     """shape: compute_shape() of a compute program; without it the workgroup is 1x1x1 (a census without controls).
     c1: the program's own constants (extract.py <sha1>.c1), where a BRX's jump table is. cs_table: the counts of a
     compute program's c0 table (tools/shaders/translate.py)."""
-    if stage not in ("ps", "vs", "cs", "tes?"):
+    if stage not in ("ps", "vs", "cs", "tes?", "gs"):
         raise Unsupported(f"stage {stage}")
     b = Builder(sph, stage)
     insns = inline_single_call(code_only(insns, c1))
@@ -422,8 +455,8 @@ def translate(
             targets.add(i.pc + 16)
         elif i.op in ("RET", "EXIT"):
             targets.add(i.pc + 16)
-    if any(i.op in ("BRX", "BRXU") for i in insns):
-        targets |= brx_targets(insns, c1)
+    table = brx_targets(insns, c1) if any(i.op in ("BRX", "BRXU") for i in insns) else set()
+    targets |= table
     if any(handles.in_register(i) for i in insns):
         areas = handles.GRAPHICS
         if stage == "cs" and cs_table:  # textures, then separate textures and samplers, after the buffers
@@ -439,6 +472,7 @@ def translate(
     body = []
     stmts: list[str] = []  # per instruction, for the structured form (flow.py)
     branches: dict[int, tuple[int, str | None]] = {}
+    tables: dict[int, tuple[str, str | None, list[int]]] = {}  # BRX: (pc it jumps to, guard, its table's targets)
     # A CALL in a program without RET never comes back: a jump (DrivePassShaderDefault 294, 256 KB, whose switch form
     # took RADV 4 GB to compile in run92). Structured like a BRA then.
     call_jumps = not any(i.op == "RET" for i in insns)
@@ -446,9 +480,9 @@ def translate(
     inline = subroutines.calls(insns) or {}
     rets = {r for _, r in inline.values()}
     structurable = not any(
-        i.op in ("BRX", "BRXU")
+        (i.op in ("BRX", "BRXU") and not 0 < len(table) <= TABLE_MAX)
         or (i.op == "RET" and k not in rets)
-        or (i.op == "CALL" and not call_jumps and k not in inline)
+        or (i.op == "CALL" and not call_jumps and not inline)
         for k, i in enumerate(insns)
     )
     index = {i.pc: k for k, i in enumerate(insns)}
@@ -463,7 +497,7 @@ def translate(
                 raise Unsupported(f"CALL.{i.sym('depth')}")
             target = i.pc + 16 + 4 * i.sv("Sa")
             stmt = f"{{ pc = {target}u; continue; }}"
-            if call_jumps:
+            if call_jumps or (inline and len(stmts) not in inline):
                 b.fold.clear()
                 cond = pred(i.v("Pg"), i.v("Pg@not")) if i.v("Pg", PT) != PT or i.v("Pg@not", 0) else None
                 branches[len(stmts)] = (index.get(target, len(insns)), cond)
@@ -487,6 +521,13 @@ def translate(
                 base = reg(i.v("Ra"))
             off = i.sv("UR_offset" if i.op == "BRXU" else "Ra_offset")
             stmt = f"{{ pc = {base} + {(i.pc + 16 + 4 * off) & 0xFFFFFFFF}u; continue; }}"
+            b.fold.clear()
+            guard = None
+            if i.v("Pg", PT) != PT or i.v("Pg@not", 0):
+                guard = pred(i.v("Pg"), i.v("Pg@not"))
+            elif i.v("UPg", PT) != PT or i.v("UPg@not", 0):
+                guard = pred(i.v("UPg"), i.v("UPg@not"), True)
+            tables[len(stmts)] = (f"{base} + {(i.pc + 16 + 4 * off) & 0xFFFFFFFF}u", guard, sorted(table))
         elif i.op == "BRA":
             b.fold.clear()
             target = i.pc + 16 + 4 * i.sv("sImm")
@@ -524,13 +565,21 @@ def translate(
             elif i.v("UPg", PT) != PT or i.v("UPg@not", 0):
                 stmt = f"if ({pred(i.v('UPg'), i.v('UPg@not'), True)}) {{ {stmt} }}"
             body.append(f"        {stmt}")
-        stmts.append(stmt if i.op not in ("BRA", "CALL") or len(stmts) not in branches else "")
+        stmts.append(stmt if len(stmts) not in tables and (i.op not in ("BRA", "CALL") or len(stmts) not in branches) else "")
     structured = None
     if structurable and inline:
         if subroutines.returns(insns, stmts, inline):
-            stmts, branches = subroutines.splice(stmts, branches, inline)
+            guards = {k: pred(insns[k].v("Pg"), insns[k].v("Pg@not")) for k in inline
+                      if insns[k].v("Pg", PT) != PT or insns[k].v("Pg@not", 0)}
+            if tables and structurable:
+                stmts, branches, at = jump_tables(stmts, branches, tables, index)
+                inline = {at[c]: (at[t], at[r]) for c, (t, r) in inline.items()}
+                guards, tables = {at[c]: g for c, g in guards.items()}, {}
+            stmts, branches = subroutines.splice(stmts, branches, inline, guards)
         else:
             structurable = False  # a RET that may go elsewhere: only the switch follows it
+    if structurable and tables:
+        stmts, branches, _ = jump_tables(stmts, branches, tables, index)
     if structurable and branches:
         try:
             structured = flow.structure(stmts, branches)

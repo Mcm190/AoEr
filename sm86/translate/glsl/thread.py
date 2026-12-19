@@ -52,6 +52,9 @@ class ThreadOps:
         "SR_GTMASK": "gl_SubgroupGtMask[gl_SubgroupInvocationID >> 5u]",
         "SR_GEMASK": "gl_SubgroupGeMask[gl_SubgroupInvocationID >> 5u]",
         "SR_EQMASK": "gl_SubgroupEqMask[gl_SubgroupInvocationID >> 5u]",
+        # a lane that draws nothing, a helper or one demoted by KILL (yuzu's SR_THREAD_KILL: ~0 or 0)
+        "SR_THREAD_KILL": "(helperInvocationEXT() ? 0xffffffffu : 0u)",
+        "SR_INVOCATION_INFO": "0x30000u",   # geometry: 3 vertices (byte 2) of the primitive at map 0 (byte 0)
         "SRZ": "0u", "SR255": "0u",
     }  # fmt: skip
 
@@ -61,6 +64,7 @@ class ThreadOps:
         if sr is None:
             raise Unsupported(f"{i.op} {'/'.join(names)}")
         self.uses_subgroup |= "Subgroup" in self.SR[sr]
+        self.uses_demote |= "helperInvocationEXT" in self.SR[sr]
         if i.op == "S2UR":
             n = i.v("URd")
             if n == URZ:
@@ -68,6 +72,26 @@ class ThreadOps:
             self.uregs.add(n)
             return f"ur{n} = {self.SR[sr]};"
         return self.dst(i, self.SR[sr])
+
+    def gs_op(self, i: Insn) -> str:
+        """The operations only a geometry program has. ISBERD.MAP turns vertex k of the primitive into the handle ALD
+        reads it by: k itself here, the program's base being 0 (SR_INVOCATION_INFO). OUT's registers carry a stream
+        handle, nothing to Vulkan. LEPC and BMOV set up the console's return address for the closing OUT.FINAL."""
+        if i.op == "ISBERD":
+            if i.sym("base") != "MAP" or i.sym("io") != "I":
+                raise Unsupported(f"ISBERD.{i.sym('base')}")
+            return self.dst(i, f"({self.src_u(i, 'a')} + {i.sv('Ra_offset') & 0xFFFFFFFF}u)")
+        if i.op == "OUT":
+            kind = i.sym("type")
+            return {"EMIT": "EmitVertex();", "CUT": "EndPrimitive();", "EMIT_THEN_CUT": "EmitVertex(); EndPrimitive();",
+                    "FINAL": ""}[kind]
+        return ""
+
+    def pixld(self, i: Insn) -> str:
+        """PIXLD.MY_INDEX: the sample this invocation shades."""
+        if i.sym("mode") != "MY_INDEX" or i.v("Pu", PT) != PT:
+            raise Unsupported(f"PIXLD.{i.sym('mode')}")
+        return self.dst(i, "uint(gl_SampleID)")
 
     def ureg(self, n: int) -> str:
         if n == URZ:

@@ -133,6 +133,10 @@ int gfx_shader_spec(const GfxShader *s, const uint32_t **words);   // fixed-addr
 // s with word k fixed to val[k] where fix[k] (specialization constants' defaults); lives for the process; NULL if none
 const GfxShader *gfx_shader_variant(const GfxShader *s, const uint32_t *val, const uint8_t *fix);
 const GfxShader *gfx_shader_variant_of(const GfxShader *s);   // the generic shader of a variant, NULL for a generic one
+// vs followed by the geometry program gs (sm86: one that binds no resources), as a vertex shader of its own identity
+// whose outputs are gs's; lives for the process. gfx_shader_gs: that program, NULL for a plain vertex shader.
+const GfxShader *gfx_shader_with_gs(const GfxShader *vs, const GfxShader *gs);
+const GfxShader *gfx_shader_gs(const GfxShader *vs);
 uint32_t gfx_shader_inputs(const GfxShader *s, GfxShaderIo io[32]);    // Input Locations (VS attributes, FS varyings) as a mask
 uint32_t gfx_shader_outputs(const GfxShader *s, GfxShaderIo io[32]);   // Output Locations (VS varyings, FS colour targets)
 int gfx_shader_mesh_kind(const GfxShader *s);             // GFX_MESH_*, from the "stage" of the prepared reflection

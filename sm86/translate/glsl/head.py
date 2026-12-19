@@ -89,7 +89,12 @@ def declarations(b, stage: str, shape: tuple[int, int, int, int] | None) -> list
         head.insert(2, "#extension GL_EXT_texture_shadow_lod : require")
     if getattr(b, "uses_demote", False):
         head.insert(2, "#extension GL_EXT_demote_to_helper_invocation : require")
-    head += [f"layout(location = {a}) {interp(b, stage, a)}in vec4 in_attr{a};" for a in sorted(b.in_attrs)]
+    if stage == "gs":   # triangles in and the strip and vertex count of the program header (words 3, 4)
+        out = {1: "points", 6: "line_strip", 7: "triangle_strip"}.get(b.sph.words[3] >> 24 & 15)
+        if not out:
+            raise Unsupported(f"geometry shader output topology {b.sph.words[3] >> 24 & 15}")
+        head += ["layout(triangles) in;", f"layout({out}, max_vertices = {b.sph.words[4] & 0xFFF}) out;"]
+    head += [f"layout(location = {a}) {interp(b, stage, a)}in vec4 in_attr{a}{'[]' if stage == 'gs' else ''};" for a in sorted(b.in_attrs)]
     if stage == "ps":
         head += [f"layout(location = {t}) out vec4 out_color{t};" for t in sorted(b.out_attrs)]
     else:
@@ -146,9 +151,12 @@ def declarations(b, stage: str, shape: tuple[int, int, int, int] | None) -> list
                                "handle": idx, "array": 1, "separate": False, "flags": 4})  # fmt: skip
         nb += 1
     for key in sorted(b.txq_tex):
-        n = {"sampler1D": 1, "sampler2D": 2, "sampler3D": 3, "samplerCube": 2, "sampler2DArray": 3,
+        if key in b.txq_ms:
+            smp = f"uint(textureSamples({tex_name(key)}))" if "MS" in b.textures[key] else "1u"
+            head.append(f"uint {tex_name(key).replace('t', 'txqms_', 1)}() {{ return {smp}; }}")
+        n = {"sampler1D": 1, "samplerBuffer": 1, "sampler2D": 2, "sampler3D": 3, "samplerCube": 2, "sampler2DArray": 3, "sampler2DMSArray": 3,
              "samplerCubeArray": 3, "sampler1DArray": 2}.get(b.textures[key].replace("Shadow", ""), 2)  # fmt: skip
-        sz = f"textureSize({tex_name(key)}, l)"
+        sz = f"textureSize({tex_name(key)}{'' if 'MS' in b.textures[key] or 'Buffer' in b.textures[key] else ', l'})"
         v = sz if n == 3 else f"ivec3({sz}, 1)" if n == 2 else f"ivec3({sz}, 1, 1)"
         head.append(f"ivec3 {tex_name(key).replace('t', 'txqsz_', 1)}(int l) {{ return {v}; }}")
     # Specialization constants of the fixed-address constant words (Builder.const); "spec" lists each k's [bank, byte].

@@ -210,6 +210,7 @@ extern KeyFile K;
 
 uint64_t pipe_fnv(uint64_t h, const void *p, size_t n);
 uint64_t key_hash(const void *k, size_t n);
+VkShaderModule geometry_module(const GfxShader *gs, uint32_t missing, const GfxShaderIo fin[32]);   // NULL: failed
 void pipe_test_stall(const GfxShader *vs, const GfxShader *fs);   // AOER_PIPE_STALL (vk_pipeline.c)
 int ensure_init(void);
 void pin_subgroup32(VkPipelineShaderStageCreateInfo *st, VkPipelineShaderStageRequiredSubgroupSizeCreateInfo *rq,

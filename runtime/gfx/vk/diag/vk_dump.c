@@ -41,6 +41,7 @@
 #include "nvn_api.h"
 #include "vk.h"
 #include "vk_exec.h"
+uint64_t vk_exec_ubo_handle(const VkExec *ex, int st, const GfxShaderRes *r, int k);   // vk_exec_bind.c
 #include "platform/platform.h"
 #include "vk_dump_internal.h"
 
@@ -275,12 +276,19 @@ static void describe_bindings(Str *b, const VkExec *ex, const VkPipeInfo *info) 
         int st = nvn_stage(bd->stage), img = bd->kind == GFX_RES_IMG;
         char dt[24], fn[16];
         if (bd->type == VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER || bd->type == VK_DESCRIPTOR_TYPE_STORAGE_TEXEL_BUFFER) {
-            sp(b, "    %s %s slot %d: buffer texture (zero view bound)\n", stn[st], img ? "img" : "tex", r->slot);
+            uint64_t bh = handle_of(ex, st, r->slot, img), ba = 0;
+            uint32_t bn = 0;
+            int bf = 0;
+            if (!bh) bh = vk_exec_ubo_handle(ex, st, r, 0);
+            vk_texture_buffer(NVN_HANDLE_TEX(bh), &ba, &bn, &bf);
+            sp(b, "    %s %s slot %d c%d+%d: buffer texture %d addr %#llx texels %u nvn-fmt %#x\n", stn[st], img ? "img" : "tex", r->slot,
+               r->cbuf_slot, r->handle, NVN_HANDLE_TEX(bh), (unsigned long long)ba, bn, bf);
             continue;
         }
         for (uint32_t k = 0; k < (bd->count ? bd->count : 1u); k++) {
             int slot = r->slot + (int)k;
             uint64_t h = handle_of(ex, st, slot, img);
+            if (!h) h = vk_exec_ubo_handle(ex, st, r, (int)k);
             sp(b, "    %s %s slot %d decl %s%s: ", stn[st], img ? "img" : "tex", slot, decl_type(r->type, dt),
                img && (r->flags & 4) ? " store" : "");
             if (!h) { sp(b, "no handle (dummy)\n"); continue; }

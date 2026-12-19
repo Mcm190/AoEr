@@ -118,18 +118,24 @@ def discover(mod):
     pc0 = np.int64(mod.lo)
     adr = idx((w & 0x9F000000) == 0x10000000)
     # Clang's jump tables add a table entry to an ADR anchor, the first case block, then `br`. That anchor is not a
-    # function (it would split the switch): an ADR with a `br` in the next 16 instructions is not a seed, nor is one
-    # whose register is the base of an ADD (shifted or extended register) in the next 4 instructions
-    # (`adr xA, L; ldrb wO, [..]; add xA, xA, wO, lsl #2`), however far the scheduler moved the `br`.
+    # function (it would split the switch): an ADR whose register an ADD (shifted or extended register) reads before
+    # the next `br`, within 16 instructions, is not a seed, nor is one whose register is the base of such an ADD in the
+    # next 4 instructions (`adr xA, L; ldrb wO, [..]; add xA, xA, wO, lsl #2`), however far the scheduler moved the
+    # `br`. A `br` nearby alone proves nothing: a callback's address is often taken just before a tail call
+    # (`adr x2, callback; bl add; ..; br x1`), and Elliot lost 19 functions to that (main+0x36425d4).
     br = idx((w & 0xFFFFFC1F) == 0xD61F0000)
     nxt = np.searchsorted(br, adr)
     has_br = nxt < len(br)
+    gap = np.zeros(len(adr), dtype=np.int64)
+    gap[has_br] = br[nxt[has_br]] - adr[has_br]
+    gap[gap > 16] = 0
     near = np.zeros(len(adr), dtype=bool)
-    near[has_br] = br[nxt[has_br]] - adr[has_br] <= 16
     rd = w[adr] & 31
-    for k in range(1, 5):
+    for k in range(1, 17):
         x = w[np.minimum(adr + k, n - 1)]
-        near |= (((x & 0xFF200000) == 0x8B000000) | ((x & 0xFFE00000) == 0x8B200000)) & (((x >> 5) & 31) == rd)
+        is_add = ((x & 0xFF200000) == 0x8B000000) | ((x & 0xFFE00000) == 0x8B200000)
+        base, other = ((x >> 5) & 31) == rd, ((x >> 16) & 31) == rd
+        near |= is_add & ((base & (k <= 4)) | ((base | other) & (k <= gap)))
     adr = adr[~near]
     adr_bytes = pc0 + adr * 4 + imm21(adr)
     is_adrp = (w & 0x9F000000) == 0x90000000
