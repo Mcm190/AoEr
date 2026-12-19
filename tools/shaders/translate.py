@@ -60,6 +60,9 @@ BASE = ""  # --base
 # a program's outputs (<key><suffix>), linked from --base before its pass
 OUTPUTS = (".done", ".spv", ".result", ".res.json", ".cs.spv", ".cs.sum", ".cs.result")
 
+GS_RESOURCES = "unsupported: geometry shader with resources"   # one program of Elliot 1.1.0: volumetric fog
+KNOWN_GAPS = {GS_RESOURCES}
+
 
 def init(spec: Path = SPEC, glslc: str = GLSLC, validate: bool = True, base: str = "") -> None:
     """Each worker: the decoder, and the settings of --glslc, --no-validate and --base (workers do not see main's)."""
@@ -162,7 +165,7 @@ def translate_one(
     except (KeyError, ValueError, IndexError) as e:  # a translator bug in one program must not stop the census
         return f"error: {type(e).__name__} {e}", ""
     if stage == "gs" and any(refl[k] for k in ("cbufs", "sbufs", "textures", "images")):
-        return "unsupported: geometry shader with resources", ""   # the runtime binds none to that stage
+        return GS_RESOURCES, ""   # the runtime binds none to that stage
     refl.update(int_hints.hints(src, stage, refl))  # integer inputs and outputs for the setup's prewarm
     if stage == "cs":
         # The NVN2 c0 table's counts (runtime gfx_shader_refl.c cs_res), which the runtime otherwise reads from the
@@ -311,7 +314,9 @@ def main() -> None:
     print(f"{len(jobs)} programs: {ok} valid SPIR-V ({ok / max(1, len(jobs)):.1%})")
     for why, n in results.most_common(args.top):
         print(f"{n:>6}  {why}")
-    if failed or not jobs:
+    # A gap the runtime knows (it draws without the geometry stage's program and says so) does not stop the setup; any
+    # other failure does: a bake with holes plays with objects missing.
+    if set(failed) - KNOWN_GAPS or not jobs:
         raise SystemExit(f"Incomplete shader bake. See {args.out / 'failed.tsv'}")
 
 
