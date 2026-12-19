@@ -381,6 +381,8 @@ void vk_mem_lost_watch(const void *pool, uint64_t addr, uint64_t size, uint32_t 
 void vk_mem_lost_log(uint64_t frame);
 void vk_mem_gpu_pending(uint64_t addr, uint64_t size);
 void vk_gpu_written(uint64_t addr, uint64_t size);
+void vk_wb_ring_copy(uint64_t addr, uint64_t size);
+void vk_wb_ring_log(uint64_t addr, uint64_t size);   // AOER_WB_RING: the write-backs that went over a range
 // AOER_WB_PAR (vk_wb_par.c): fn(ctx, i) for i in [0, n) on the caller and a pool; serial when off or nested
 void vk_wb_par(int n, void (*fn)(void *, int), void *ctx);
 int vk_wb_par_threads(void);   // threads besides the caller (0: off)

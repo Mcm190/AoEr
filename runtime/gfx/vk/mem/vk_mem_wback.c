@@ -223,6 +223,41 @@ void vk_mem_gpu_pending(uint64_t addr, uint64_t size) {
     }
 }
 
+// AOER_WB_RING=1 (diagnosis): the last write-backs, for vk_wb_ring_log(addr, size): which of them went over a range
+// whose bytes are not the game's (a program's code with a hole, gfx_shader.c).
+#define WBR_N 65536u
+typedef struct { uint64_t addr, size, wb, ns; char how; } WbNote;
+static WbNote *wbr;
+static uint32_t wbr_n;
+static int wbr_on = -1;
+
+static void wbr_note(uint64_t addr, uint64_t size, uint64_t wb, char how) {
+    if (wbr_on < 0) {
+        const char *v = cfg_get("AOER_WB_RING");
+        wbr = v && *v == '1' ? calloc(WBR_N, sizeof *wbr) : NULL;
+        wbr_on = wbr != NULL;
+    }
+    if (wbr_on) wbr[__atomic_fetch_add(&wbr_n, 1, __ATOMIC_RELAXED) % WBR_N] = (WbNote){addr, size, wb, plat_now_ns(), how};
+}
+
+void vk_wb_ring_copy(uint64_t addr, uint64_t size) { wbr_note(addr, size, size, 'b'); }
+
+void vk_wb_ring_log(uint64_t addr, uint64_t size) {
+    if (wbr_on <= 0) return;
+    uint32_t n = __atomic_load_n(&wbr_n, __ATOMIC_RELAXED), hits = 0, oldest = n > WBR_N ? n - WBR_N : 0;
+    uint64_t now = plat_now_ns();
+    for (uint32_t i = n; i-- > oldest;) {
+        const WbNote *w = &wbr[i % WBR_N];
+        if (w->addr >= addr + size || w->addr + w->size <= addr) continue;
+        if (hits++ >= 400 || (!w->wb && w->how == 'm')) continue;
+        rt_log("wbring: [%#llx + %#llx) %s, %llu bytes written, %.1f ms ago", (unsigned long long)w->addr,
+               (unsigned long long)w->size, w->how == 'm' ? "merged" : w->how == 'c' ? "copied whole" : w->how == 'b' ? "recorded buffer copy" : "trapped",
+               (unsigned long long)w->wb, (now - w->ns) / 1e6);
+    }
+    rt_log("wbring: %u of the last %u write-backs over [%#llx + %#llx), back %.1f s", hits, n - oldest,
+           (unsigned long long)addr, (unsigned long long)size, n ? (now - wbr[oldest % WBR_N].ns) / 1e9 : 0.0);
+}
+
 void vk_gpu_written(uint64_t addr, uint64_t size) {
     if (shadow_live && size) {
         plat_mutex_lock_shared(&pool_lock);
@@ -257,13 +292,18 @@ void vk_gpu_written(uint64_t addr, uint64_t size) {
                 wb = merge_back(addr, size, r->smap + (addr - r->import_lo), mbase, lazy);
                 if (lazy) lazy_free(lazy);
                 else free(mbase);
+                wbr_note(addr, size, wb, 'm');
                 if (watch_hi) watch_event("write-back merged", addr, addr + size, 0, wb);
             } else if ((copied = !read_traps || !mem_trap(addr, size, r->smap + (addr - r->import_lo)))) {
                 mem_thaw(addr, size);
                 memcpy((void *)(uintptr_t)addr, r->smap + (addr - r->import_lo), size);
                 wb = size;
+                wbr_note(addr, size, wb, 'c');
                 if (watch_hi) watch_event("write-back copied", addr, addr + size, 0, wb);
-            } else if (watch_hi) watch_event("write-back trapped", addr, addr + size, 0, size);
+            } else {
+                wbr_note(addr, size, size, 't');
+                if (watch_hi) watch_event("write-back trapped", addr, addr + size, 0, size);
+            }
         }
         if (r) vk_pool_diag_note(r->flags, 2, wb);
         int defer = RT_KNOB_ON(wb_defer);

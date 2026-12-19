@@ -818,6 +818,7 @@ static void copy_b2b(VkExec *ex, const p_copy_b2b *p) {
         vk_mem_count(d.cls, VK_MUSE_GPU_WRITE, n);
         src += n, dst += n, left -= n;
     }
+    if (started) vk_wb_ring_copy(p->dst, p->size - left);   // AOER_WB_RING
     if (started) note_gpu_write(ex, p->dst, p->size - left);
 }
 

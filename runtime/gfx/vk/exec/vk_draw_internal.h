@@ -235,6 +235,7 @@ void spec_census(VkExec *ex, const GfxShader *s, int st);
 int prepare_draw_ex(VkExec *ex, int prim, int32_t count, int restart, int mesh);
 // vk_exec_ubuf.c
 uint64_t ubo_ptr(const VkExec *ex, int st, const GfxShaderRes *r);
+uint64_t ubo_ptr_size(const VkExec *ex, int st, const GfxShaderRes *r);
 // AOER_BIND_XF (vk_exec_xbind.c, a measurement): descriptors kept across frames by the draw's inputs
 int xb_mode(void);
 const VkDescSlot *xb_get(uint64_t key, const VkPipeInfo *info, uint32_t nd);

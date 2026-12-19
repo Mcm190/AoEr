@@ -114,7 +114,7 @@ static void ubo_ptr_log(void) {
 }
 
 // That address as the bound block holds it at this point of the replay; 0 when the block is unbound or too short. The
-// block has no size field.
+// size follows it (ubo_ptr_size).
 uint64_t ubo_ptr(const VkExec *ex, int st, const GfxShaderRes *r) {
     const p_bind_buf *u = &ex->ubo[st][r->cbuf_slot - 3];
     uint64_t off = (uint64_t)r->handle * 4, a = 0, live = 0;
@@ -131,4 +131,13 @@ uint64_t ubo_ptr(const VkExec *ex, int st, const GfxShaderRes *r) {
     }
     ubo_ptr_log();
     return s && RT_KNOB_ON(ubo_ptr_snap) ? a : live;
+}
+
+// The size after that address: an NVN2 buffer descriptor is {address, size, 0} in 16 bytes (all 73 written buffers of
+// Elliot's first minute, 64 KiB to 8 MiB). 0 when the words do not read as one: a bare address.
+uint64_t ubo_ptr_size(const VkExec *ex, int st, const GfxShaderRes *r) {
+    GfxShaderRes word = *r;
+    word.handle += 2;
+    uint64_t n = ubo_ptr(ex, st, &word);
+    return n >> 32 ? 0 : n;
 }

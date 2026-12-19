@@ -349,8 +349,12 @@ static VkDescriptorBufferInfo ssbo_info(VkExec *ex, int st, const GfxShaderRes *
         b = ubo ? &ex->ubo[st][slot] : &ex->ssbo[st][slot];
         if (ru_cap) ru_note_slot(ubo ? 2 : 1, st, slot);
     }
-    else if (ubo_ptr_res(r)) {   // size 0: up to the end of the backing
+    else if (ubo_ptr_res(r)) {   // size 0 (one only read, or not known): up to the end of the backing
         up.addr = ubo_ptr(ex, st, r), b = &up;
+        // NVN2 gives a buffer as 16 bytes {address, size, 0}, and Unreal keeps them whole in its block. Without the size
+        // a written binding ran to the end of the pool: up to 2 MiB of shader code and meshes counted as written by the
+        // GPU and their older bytes went back over what the CPU had stored there (19/12/2026).
+        if (written) up.size = ubo_ptr_size(ex, st, r);
         if (ru_cap) ru_note_bad(RUB_UBO_PTR);   // read from the block's bytes, which change without a bind
     }
     if (b) {

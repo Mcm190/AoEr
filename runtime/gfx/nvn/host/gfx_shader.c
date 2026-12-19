@@ -249,6 +249,8 @@ static GfxShader *prepared_load(const uint8_t key[32], const uint8_t *control) {
 }
 
 // The prepared shader of a program, or NULL (logged once per program) when the offline translator could not do it.
+void vk_wb_ring_log(uint64_t addr, uint64_t size);   // vk_mem_wback.c
+
 static const GfxShader *prepared_get(const uint8_t *control, const uint8_t *code) {
     prepared_paths();
     uint8_t key[32];
@@ -261,7 +263,16 @@ static const GfxShader *prepared_get(const uint8_t *control, const uint8_t *code
         gfx_shader_key_hex(key, hex);
         static volatile int32_t n_missing;
         int32_t n = plat_inc32(&n_missing);
-        if (n <= 20 || !(n & (n - 1))) rt_log("gfx_shader: no prepared SPIR-V %s (%d lookups so far)", hex, n);
+        if (n <= 20 || !(n & (n - 1))) {
+            uint32_t size, zero = 0, first = 0, last = 0;   // a hole of zeros: code not written yet, or lost
+            memcpy(&size, control + 0x44, 4);
+            static const uint8_t none[16];
+            for (uint32_t o = 0x80; o + 16 <= size && size < (16u << 20); o += 16)
+                if (!memcmp(code + o, none, 16)) last = o, first = zero++ ? first : o;
+            rt_log("gfx_shader: no prepared SPIR-V %s (%d lookups so far), code at %p + %#x, %u zero rows %#x..%#x", hex, n,
+                   (const void *)code, size, zero, first, last);
+            if (n <= 64) vk_wb_ring_log((uint64_t)(uintptr_t)code, size);
+        }
         // AOER_SPIRV_DUMP=<dir>: the missing program's control section and code, to find where it comes from.
         const char *dump = cfg_get("AOER_SPIRV_DUMP");
         if (dump && *dump) {   // every missing program once (the file exists after the first time)
