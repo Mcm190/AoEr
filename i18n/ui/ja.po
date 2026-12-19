@@ -48,38 +48,6 @@ msgctxt "UI_MENU_TAB_GRAPHICS"
 msgid "Graphics"
 msgstr "グラフィック"
 
-msgctxt "UI_MENU_ANISO"
-msgid "Texture filtering"
-msgstr "テクスチャフィルタリング"
-
-msgctxt "UI_MENU_ANISO_DESC"
-msgid ""
-"Sharpness of textures seen far away or at a low angle, such as the road ahead. Game uses what "
-"each texture asks for. Impact on frame rate: low."
-msgstr "遠くや浅い角度から見たテクスチャ（前方の路面など）の鮮明さ。「ゲーム」は各テクスチャの指定に従います。フレームレートへの影響：小。"
-
-msgctxt "UI_MENU_ANISO_GAME"
-msgid "Game"
-msgstr "ゲーム"
-
-msgctxt "UI_MENU_DETAIL_LOW"
-msgid "Low"
-msgstr "低"
-
-msgctxt "UI_MENU_DETAIL_MEDIUM"
-msgid "Medium"
-msgstr "中"
-
-msgctxt "UI_MENU_DETAIL_HIGH"
-msgid "High"
-msgstr "高"
-
-#, fuzzy
-#| msgid "Very high"
-msgctxt "UI_MENU_DETAIL_ULTRA"
-msgid "Ultra"
-msgstr "最高"
-
 msgctxt "UI_MENU_CONTINUE"
 msgid "Continue"
 msgstr "つづける"
@@ -142,25 +110,6 @@ msgid "Size of the game window when not fullscreen."
 msgstr "フルスクリーンでないときのゲームウィンドウの大きさ。"
 
 #, fuzzy
-#| msgid "Quality"
-msgctxt "UI_MENU_QUALITY"
-msgid "Graphics quality"
-msgstr "品質"
-
-#, fuzzy
-#| msgid ""
-#| "Sets the rows below at once. Console looks like the Switch 2; Low and Medium are lighter for the "
-#| "graphics card, High and Very high sharper. Changing a row makes it Custom. The internal "
-#| "resolution is what changes the frame rate most."
-msgctxt "UI_MENU_QUALITY_DESC"
-msgid ""
-"Shadows, reflections and effects: the game's own Performance, Balanced, Quality and Ultra Quality "
-"modes, without their limits on resolution and frame rate."
-msgstr ""
-"下の項目をまとめて設定します。「本体」はSwitch "
-"2と同じ見た目です。「低」と「中」はグラフィックカードに軽く、「高」と「最高」はより鮮明です。項目を変更すると「カスタム」になります。フレームレートをいちばん左右するのは内部解像度です。"
-
-#, fuzzy
 #| msgid "Internal resolution"
 msgctxt "UI_MENU_RESOLUTION"
 msgid "Output resolution"
@@ -183,8 +132,8 @@ msgstr "アスペクト比"
 
 msgctxt "UI_MENU_ASPECT_DESC"
 msgid ""
-"The shape of the picture. A wider one shows more of the track on both sides; the race display and "
-"the menus keep their place in the middle."
+"The shape of the picture. A wider one shows more of the world on both sides. Videos and the title "
+"screen stay 16:9."
 msgstr ""
 
 msgctxt "UI_MENU_ASPECT_WINDOW"
@@ -260,49 +209,9 @@ msgctxt "UI_PERF_LINE_FPS_FG"
 msgid "%.0f/%.0f fps"
 msgstr "%.0f/%.0f fps"
 
-msgctxt "UI_MENU_FPS"
-msgid "Frame rate"
-msgstr "フレームレート"
-
-#, fuzzy
-#| msgid ""
-#| "Frames per second the game aims for. Automatic lowers it from 60 to 30, 20 or 15 when frames take "
-#| "too long, so the race always runs at its real speed. At 20 or 15, Frame generation can show the "
-#| "frames in between. 20 and 15 apply only in races: menus, movies and loading screens go at 30 at "
-#| "most, as on the console."
-msgctxt "UI_MENU_FPS_DESC"
-msgid ""
-"Frames per second. The race runs at its real speed at all of them. 120 also moves the ships 120 "
-"times a second: it needs a fast processor, and a screen of 120 Hz or more to show it."
-msgstr ""
-"ゲームが目指す1秒あたりのフレーム数。「自動」は、フレームに時間がかかりすぎると60から30、20、15へ下げ、レースが常に本来の速さで進むようにします。20または15のとき、フレーム生成で間のフレームを表示できます。20と15はレース中のみ有効です。メニュー、ムービー、ロード画面はコンソールと同じく最大30で動作します。"
-
 msgctxt "UI_MENU_FPS_AUTO"
 msgid "Automatic"
 msgstr "自動"
-
-msgctxt "UI_MENU_LOGIC_HZ"
-msgid "Logic rate"
-msgstr "ロジックの更新頻度"
-
-msgctxt "UI_MENU_FRAMEGEN"
-msgid "Frame generation"
-msgstr "フレーム生成"
-
-msgctxt "UI_MENU_FRAMEGEN_DESC"
-msgid ""
-"Shows frames made between the game's own: 2x turns 30 fps into 60. Automatic makes only as many "
-"as divide your monitor's refresh rate evenly. Adds up to one frame of delay, and fast motion can "
-"smear. Not on the console."
-msgstr ""
-"ゲームのフレームの間に作ったフレームを表示します。2xで30 "
-"fpsが60になります。「自動」はモニターのリフレッシュレートを均等に割り切れる数だけ作ります。最大1フレームの遅延が加わり、速い動きはにじむことがあります。コンソールにはない機能です。"
-
-msgctxt "UI_MENU_FRAMEGEN_UNEVEN"
-msgid ""
-"At the game's frame rate now, this factor does not divide your screen's refresh rate evenly: "
-"motion judders. Automatic avoids it."
-msgstr "現在のゲームのフレームレートでは、この倍率は画面のリフレッシュレートを均等に割り切れず、動きがカクつきます。「自動」なら避けられます。"
 
 msgctxt "UI_MENU_VRAM_FULL"
 msgid ""
@@ -348,9 +257,8 @@ msgstr ""
 #| "stays sharp."
 msgctxt "UI_MENU_TEMPORAL_DESC"
 msgid ""
-"Rebuilds the picture at the output resolution from several smaller frames, in the place of the "
-"console's own DLSS: AMD FSR 3.1 (any graphics card), AMD FSR 4 (the Radeon cards its library "
-"supports) or NVIDIA DLSS (RTX cards)."
+"Rebuilds the picture at the output resolution from several smaller frames: AMD FSR 3.1 (any "
+"graphics card) or AMD FSR 4 (the Radeon cards its library supports)."
 msgstr ""
 "レースを低い解像度で描画し、複数のフレームから再構成します。NVIDIA DLSS（RTX GPU）または AMD FSR 3.1（すべての "
 "GPU）。ゲーム自身の拡大よりも輪郭がシャープで安定し、HUDはシャープなままです。"
@@ -397,91 +305,6 @@ msgctxt "UI_MENU_TQ_NATIVE_AA"
 msgid "Native AA"
 msgstr "ネイティブAA"
 
-msgctxt "UI_MENU_DLSS_PRESET"
-msgid "DLSS model"
-msgstr "DLSSモデル"
-
-msgctxt "UI_MENU_DLSS_PRESET_DESC"
-msgid ""
-"NVIDIA's model DLSS uses: the default of the DLSS version next to the game, or presets J, K, L, M."
-msgstr "NVIDIA DLSS が使うモデルです。ゲームの横にある DLSS バージョンの既定、またはプリセット J、K、L、M。"
-
-msgctxt "UI_MENU_DLSS_PRESET_DEFAULT"
-msgid "Default"
-msgstr "既定"
-
-msgctxt "UI_MENU_CAS"
-msgid "CAS sharpening"
-msgstr "CASシャープ化"
-
-msgctxt "UI_MENU_CAS_DESC"
-msgid ""
-"AMD's contrast adaptive sharpening of the race after DLSS or FSR 3.1, before the HUD is drawn. "
-"Needs AI upscaling on."
-msgstr "DLSS または FSR 3.1 の後、HUDを描く前に、レース映像へ AMD のコントラスト適応シャープニングをかけます。AIアップスケーリングがONのときに使えます。"
-
-msgctxt "UI_MENU_CAS_SHARPNESS"
-msgid "CAS strength"
-msgstr "CASの強さ"
-
-msgctxt "UI_MENU_CAS_SHARPNESS_DESC"
-msgid "How strongly CAS sharpens: 0 is the lightest touch, 100 the strongest."
-msgstr "CASのシャープ化の強さです。0がもっとも弱く、100がもっとも強くなります。"
-
-msgctxt "UI_MENU_UPSCALER"
-msgid "Scaling to the window"
-msgstr "ウィンドウへの拡大"
-
-msgctxt "UI_MENU_UPSCALER_DESC"
-msgid ""
-"How the picture is scaled when the window is larger than the game resolution. FSR keeps edges and "
-"detail sharper than bilinear."
-msgstr "ウィンドウがゲームの解像度より大きいときの拡大方法。FSRはバイリニアより輪郭や細部が鮮明に保たれます。"
-
-msgctxt "UI_MENU_UPSCALER_FSR"
-msgid "AMD FSR 1"
-msgstr "AMD FSR 1"
-
-msgctxt "UI_MENU_UPSCALER_BILINEAR"
-msgid "Bilinear"
-msgstr "バイリニア"
-
-msgctxt "UI_MENU_PICTURE_FIT"
-msgid "Picture shape"
-msgstr "映像の形"
-
-msgctxt "UI_MENU_PICTURE_FIT_DESC"
-msgid ""
-"When the window's shape differs from the game resolution's (a 16:9 game on the Steam Deck's 16:10 "
-"screen), keep the picture's proportions with black bars, or stretch it over the whole window."
-msgstr "ウィンドウの形がゲームの解像度と違うとき（Steam Deckの16:10画面で16:9のゲームなど）、黒い帯で映像の縦横比を保つか、ウィンドウ全体に引き伸ばします。"
-
-msgctxt "UI_MENU_PICTURE_FIT_KEEP"
-msgid "Keep (bars)"
-msgstr "維持（黒帯）"
-
-msgctxt "UI_MENU_PICTURE_FIT_STRETCH"
-msgid "Stretch"
-msgstr "引き伸ばし"
-
-msgctxt "UI_MENU_HDR"
-msgid "HDR"
-msgstr ""
-
-msgctxt "UI_MENU_HDR_DESC"
-msgid ""
-"Auto shows the game in HDR when the display is in HDR (on Windows, Use HDR in the display "
-"settings). Off always shows it in SDR, and the display stays in its own mode."
-msgstr ""
-
-msgctxt "UI_MENU_HDR_ACTIVE"
-msgid "in use: HDR"
-msgstr ""
-
-msgctxt "UI_MENU_HDR_INACTIVE"
-msgid "in use: SDR, the display is not in HDR"
-msgstr ""
-
 msgctxt "UI_MENU_SHARPNESS"
 msgid "FSR sharpness"
 msgstr "FSRのシャープネス"
@@ -526,35 +349,6 @@ msgid ""
 "time."
 msgstr "音を出しません。消音の切り替えキー（初期設定は \\、操作タブ）でいつでも切り替えられます。"
 
-msgctxt "UI_MENU_PAD_LAYOUT"
-msgid "Button layout"
-msgstr "ボタン配置"
-
-msgctxt "UI_MENU_PAD_LAYOUT_DESC"
-msgid ""
-"Which button is A. Nintendo: the right one, as on a Switch. Xbox: the bottom one, as labelled on "
-"an Xbox controller (cross on a PlayStation controller). Automatic picks Nintendo for controllers "
-"with Nintendo labels and Xbox for the others."
-msgstr ""
-"どのボタンをAにするか。Nintendo：右のボタン（Switchと同じ）。Xbox：下のボタン（Xboxコントローラーの表記どおり。PlayStationのコントローラーでは×）。「自動」は、Nintendo表記のコントローラーならNintendo、それ以外ならXboxを選びます。"
-
-msgctxt "UI_MENU_PAD_LAYOUT_AUTO"
-msgid "Automatic"
-msgstr "自動"
-
-msgctxt "UI_MENU_PAD_LAYOUT_NINTENDO"
-msgid "Nintendo (A right)"
-msgstr "Nintendo（Aが右）"
-
-msgctxt "UI_MENU_PAD_LAYOUT_XBOX"
-msgid "Xbox (A bottom)"
-msgstr "Xbox（Aが下）"
-
-#. printf format: keep every %... conversion, in the same order.
-msgctxt "UI_MENU_PAD_LAYOUT_IN_USE"
-msgid "in use: %s"
-msgstr "使用中: %s"
-
 msgctxt "UI_MENU_STICK_DEADZONE"
 msgid "Stick dead zone"
 msgstr "スティックのデッドゾーン"
@@ -563,8 +357,7 @@ msgstr "スティックのデッドゾーン"
 #| msgid ""
 #| "How far a stick must tilt before it counts. Raise it if the kart drifts with the stick at rest."
 msgctxt "UI_MENU_STICK_DEADZONE_DESC"
-msgid ""
-"How far a stick must tilt before it counts. Raise it if the ship steers with the stick at rest."
+msgid "How far a stick must tilt before it counts. Raise it if Elliot walks with the stick at rest."
 msgstr "スティックを倒したと判定されるまでの量。スティックを離してもカートが動く場合は上げてください。"
 
 msgctxt "UI_MENU_MENU_SHORTCUT"
@@ -851,89 +644,96 @@ msgctxt "UI_BIND_SHAKE"
 msgid "Shake Controller"
 msgstr "コントローラーを振る"
 
+#, fuzzy
+#| msgid "Accelerate; confirm in menus."
 msgctxt "UI_BIND_DESC_A"
-msgid "Accelerate; confirm in menus."
+msgid "Act: talk, examine, grab; confirm in menus."
 msgstr "アクセル。メニューでは決定。"
 
 #, fuzzy
 #| msgid "Brake, reverse; back in menus."
 msgctxt "UI_BIND_DESC_B"
-msgid "Back in menus."
+msgid "Jump; back in menus."
 msgstr "ブレーキ、バック。メニューでは戻る。"
 
 #, fuzzy
 #| msgid "Rear view."
 msgctxt "UI_BIND_DESC_X"
-msgid "Switch phase (blue or orange)."
+msgid "Second weapon."
 msgstr "うしろを見る。"
 
 #, fuzzy
 #| msgid "World map (free roam)."
 msgctxt "UI_BIND_DESC_Y"
-msgid "Not used in a race."
+msgid "First weapon."
 msgstr "ワールドマップ（フリーラン）。"
 
 #, fuzzy
 #| msgid "No action in the game's control list."
 msgctxt "UI_BIND_DESC_LCLICK"
-msgid "With the right stick click: opens this menu."
+msgid "With the right stick click: opens these options."
 msgstr "ゲームの操作一覧では割り当てなし。"
 
 #, fuzzy
 #| msgid "No action in the game's control list."
 msgctxt "UI_BIND_DESC_RCLICK"
-msgid "With the left stick click: opens this menu."
+msgid "Fairy messages. With the left stick click: opens these options."
 msgstr "ゲームの操作一覧では割り当てなし。"
 
 #, fuzzy
 #| msgid "Use an item."
 msgctxt "UI_BIND_DESC_L"
-msgid "Jump."
+msgid "The fairy's action; switches automatic text in conversations."
 msgstr "アイテムを使う。"
 
 #, fuzzy
 #| msgid "Hop, drift, charge jump, trick."
 msgctxt "UI_BIND_DESC_R"
-msgid "Boost."
+msgid "Guard."
 msgstr "ホップ、ドリフト、ためジャンプ、トリック。"
 
 #, fuzzy
 #| msgid "Use an item."
 msgctxt "UI_BIND_DESC_ZL"
-msgid "Lean left."
+msgid "Shortcut for the fairy's abilities."
 msgstr "アイテムを使う。"
 
 #, fuzzy
 #| msgid "Hop, drift, charge jump, trick."
 msgctxt "UI_BIND_DESC_ZR"
-msgid "Lean right."
+msgid "Shortcut for equipment."
 msgstr "ホップ、ドリフト、ためジャンプ、トリック。"
 
 #, fuzzy
 #| msgid "Pause, settings."
 msgctxt "UI_BIND_DESC_PLUS"
-msgid "Pause."
+msgid "The game's menu."
 msgstr "ポーズ、設定。"
 
 #, fuzzy
 #| msgid "Photo mode."
 msgctxt "UI_BIND_DESC_MINUS"
-msgid "Not used in a race."
+msgid "Map."
 msgstr "カメラ（フォトモード）。"
 
 #, fuzzy
 #| msgid "Down rewinds; all four move in menus."
 msgctxt "UI_BIND_DESC_DPAD"
-msgid "Change the view in a race; move in menus."
+msgid "Tells the fairy to circle (up), stay (right), return (down) or come (left); moves in menus."
 msgstr "下でリワインド。メニューでは4方向すべてで移動。"
 
+#, fuzzy
+#| msgid "Steers like the left stick. The controller's left stick always works too."
 msgctxt "UI_BIND_DESC_MOVE"
-msgid "Steers like the left stick. The controller's left stick always works too."
+msgid "Moves like the left stick. The controller's left stick always works too."
 msgstr "左スティックと同じようにハンドルを切ります。コントローラーの左スティックも常に使えます。"
 
+#, fuzzy
+#| msgid ""
+#| "Turns the camera like the right stick. The mouse and the controller's right stick always work too."
 msgctxt "UI_BIND_DESC_CAMERA"
 msgid ""
-"Turns the camera like the right stick. The mouse and the controller's right stick always work too."
+"Moves the fairy like the right stick. The mouse and the controller's right stick always work too."
 msgstr "右スティックと同じようにカメラを回します。マウスとコントローラーの右スティックも常に使えます。"
 
 #, fuzzy
@@ -1428,7 +1228,9 @@ msgstr "%sは暗号化されています。ゲームのexefsは復号されて�
 #| "the game is not Mario Kart World 1.0.0, 1.8.0 or 1.9.0 (build id %s): only those versions are "
 #| "supported"
 msgctxt "UI_SETUP_ERR_VERSION"
-msgid "the game is not The Adventures of Elliot version 1.1.0 (build id %s): only that version is supported"
+msgid ""
+"the game is not The Adventures of Elliot version 1.1.0 (build id %s): only that version is "
+"supported"
 msgstr "Mario Kart World 1.0.0/1.8.0/1.9.0ではありません（build id %s）。対応しているのは1.0.0/1.8.0/1.9.0のみです"
 
 #. %s: how many files the player's RomFS has.
@@ -1591,8 +1393,8 @@ msgstr ""
 
 msgctxt "UI_SETUP_INTRO"
 msgid ""
-"Choose your own legally dumped copy of The Adventures of Elliot and where the game should go. Everything else "
-"it needs is included."
+"Choose your own legally dumped copy of The Adventures of Elliot and where the game should go. "
+"Everything else it needs is included."
 msgstr ""
 
 msgctxt "UI_SETUP_CHOOSE_GAME"
@@ -1665,45 +1467,4 @@ msgstr ""
 #. printf format: keep every %... conversion, in the same order.
 msgctxt "UI_SETUP_ERR_FSR4"
 msgid "the FSR 4 library cannot be used: %s"
-msgstr ""
-
-msgctxt "UI_MENU_MOTION_BLUR"
-msgid "Motion blur"
-msgstr ""
-
-msgctxt "UI_MENU_MOTION_BLUR_DESC"
-msgid "The game's blur of the picture at speed. Off keeps every frame sharp. Applies at once."
-msgstr ""
-
-msgctxt "UI_MENU_VIGNETTE"
-msgid "Vignette"
-msgstr ""
-
-msgctxt "UI_MENU_VIGNETTE_DESC"
-msgid ""
-"The game's darkening of the picture's edges. Off keeps the corners as bright as the middle. "
-"Applies at once."
-msgstr ""
-
-msgctxt "UI_MENU_CHROMATIC"
-msgid "Chromatic aberration"
-msgstr ""
-
-msgctxt "UI_MENU_CHROMATIC_DESC"
-msgid ""
-"The game's colour fringes towards the picture's edges, as from a camera lens. Applies at once."
-msgstr ""
-
-msgctxt "UI_MENU_DRAW_DISTANCE"
-msgid "Draw distance"
-msgstr ""
-
-msgctxt "UI_MENU_DRAW_DISTANCE_DESC"
-msgid ""
-"How far away trees, rocks and other scenery are drawn and keep their detail. Lower is a little "
-"easier on the graphics card, with simpler trees and more pop-in. Applies from the next race."
-msgstr ""
-
-msgctxt "UI_MENU_DRAW_DISTANCE_CONSOLE"
-msgid "Console (100 %)"
 msgstr ""

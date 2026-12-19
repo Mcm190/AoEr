@@ -179,6 +179,8 @@ enum { VK_SHADOW_BEGIN, VK_SHADOW_DRAW, VK_SHADOW_COMMIT };
 void vk_exec_shadow_walk(VkExecShadow *c, const VkExec *w, int what);
 #define vk_exec_frame (*vk_exec_frame_cur)
 void vk_exec_frame_add(const VkExecFrame *f);
+// the handle of element k of a texture or image whose handles Unreal keeps in its uniform block (vk_exec_bind.c)
+uint64_t vk_exec_ubo_handle(const VkExec *ex, int st, const GfxShaderRes *r, int k);
 void vk_exec_frame_written(const tex_t *t);                    // vk_texture_gpu_written: t rendered or copied into
 uint64_t vk_exec_recording_fence(void);                        // fence of the submission this thread records, else 0
 void vk_exec_frame_log(const tex_t *presented, uint64_t frame);

@@ -48,38 +48,6 @@ msgctxt "UI_MENU_TAB_GRAPHICS"
 msgid "Graphics"
 msgstr "圖形"
 
-msgctxt "UI_MENU_ANISO"
-msgid "Texture filtering"
-msgstr "紋理過濾"
-
-msgctxt "UI_MENU_ANISO_DESC"
-msgid ""
-"Sharpness of textures seen far away or at a low angle, such as the road ahead. Game uses what "
-"each texture asks for. Impact on frame rate: low."
-msgstr "遠處或斜視角度的紋理（如前方的道路）的清晰度。遊戲使用各紋理自身要求的值。對幀率的影響：小。"
-
-msgctxt "UI_MENU_ANISO_GAME"
-msgid "Game"
-msgstr "遊戲"
-
-msgctxt "UI_MENU_DETAIL_LOW"
-msgid "Low"
-msgstr "低"
-
-msgctxt "UI_MENU_DETAIL_MEDIUM"
-msgid "Medium"
-msgstr "中"
-
-msgctxt "UI_MENU_DETAIL_HIGH"
-msgid "High"
-msgstr "高"
-
-#, fuzzy
-#| msgid "Very high"
-msgctxt "UI_MENU_DETAIL_ULTRA"
-msgid "Ultra"
-msgstr "極高"
-
 msgctxt "UI_MENU_CONTINUE"
 msgid "Continue"
 msgstr "繼續"
@@ -142,23 +110,6 @@ msgid "Size of the game window when not fullscreen."
 msgstr "非全螢幕時的遊戲視窗大小。"
 
 #, fuzzy
-#| msgid "Quality"
-msgctxt "UI_MENU_QUALITY"
-msgid "Graphics quality"
-msgstr "畫質"
-
-#, fuzzy
-#| msgid ""
-#| "Sets the rows below at once. Console looks like the Switch 2; Low and Medium are lighter for the "
-#| "graphics card, High and Very high sharper. Changing a row makes it Custom. The internal "
-#| "resolution is what changes the frame rate most."
-msgctxt "UI_MENU_QUALITY_DESC"
-msgid ""
-"Shadows, reflections and effects: the game's own Performance, Balanced, Quality and Ultra Quality "
-"modes, without their limits on resolution and frame rate."
-msgstr "一次性設定下面各項。「主機」的畫面與 Switch 2 相同；「低」和「中」對顯示卡更輕鬆，「高」和「極高」更清晰。修改任一項會變為「自訂」。對幀率影響最大的是內部解析度。"
-
-#, fuzzy
 #| msgid "Internal resolution"
 msgctxt "UI_MENU_RESOLUTION"
 msgid "Output resolution"
@@ -180,8 +131,8 @@ msgstr "長寬比"
 
 msgctxt "UI_MENU_ASPECT_DESC"
 msgid ""
-"The shape of the picture. A wider one shows more of the track on both sides; the race display and "
-"the menus keep their place in the middle."
+"The shape of the picture. A wider one shows more of the world on both sides. Videos and the title "
+"screen stay 16:9."
 msgstr ""
 
 msgctxt "UI_MENU_ASPECT_WINDOW"
@@ -257,48 +208,9 @@ msgctxt "UI_PERF_LINE_FPS_FG"
 msgid "%.0f/%.0f fps"
 msgstr "%.0f/%.0f fps"
 
-msgctxt "UI_MENU_FPS"
-msgid "Frame rate"
-msgstr "幀率"
-
-#, fuzzy
-#| msgid ""
-#| "Frames per second the game aims for. Automatic lowers it from 60 to 30, 20 or 15 when frames take "
-#| "too long, so the race always runs at its real speed. At 20 or 15, Frame generation can show the "
-#| "frames in between. 20 and 15 apply only in races: menus, movies and loading screens go at 30 at "
-#| "most, as on the console."
-msgctxt "UI_MENU_FPS_DESC"
-msgid ""
-"Frames per second. The race runs at its real speed at all of them. 120 also moves the ships 120 "
-"times a second: it needs a fast processor, and a screen of 120 Hz or more to show it."
-msgstr ""
-"遊戲的目標每秒幀數。「自動」會在幀耗時過長時把它從 60 降到 30、20 或 15，以確保比賽始終以真實速度進行。在 20 或 15 時，幀生成可以顯示中間的幀。20 和 15 "
-"僅在比賽中生效：選單、影片和載入畫面與主機上一樣最多為 30。"
-
 msgctxt "UI_MENU_FPS_AUTO"
 msgid "Automatic"
 msgstr "自動"
-
-msgctxt "UI_MENU_LOGIC_HZ"
-msgid "Logic rate"
-msgstr "邏輯頻率"
-
-msgctxt "UI_MENU_FRAMEGEN"
-msgid "Frame generation"
-msgstr "幀生成"
-
-msgctxt "UI_MENU_FRAMEGEN_DESC"
-msgid ""
-"Shows frames made between the game's own: 2x turns 30 fps into 60. Automatic makes only as many "
-"as divide your monitor's refresh rate evenly. Adds up to one frame of delay, and fast motion can "
-"smear. Not on the console."
-msgstr "在遊戲的幀之間產生新幀：2x 把 30 fps 變成 60。「自動」只產生能均勻整除顯示器更新率的數量。最多增加一幀延遲，快速移動可能出現拖影。主機上沒有此功能。"
-
-msgctxt "UI_MENU_FRAMEGEN_UNEVEN"
-msgid ""
-"At the game's frame rate now, this factor does not divide your screen's refresh rate evenly: "
-"motion judders. Automatic avoids it."
-msgstr "依遊戲目前的幀率，這個倍數無法均勻整除螢幕更新率：畫面會頓挫。「自動」可以避免。"
 
 msgctxt "UI_MENU_VRAM_FULL"
 msgid ""
@@ -344,9 +256,8 @@ msgstr ""
 #| "stays sharp."
 msgctxt "UI_MENU_TEMPORAL_DESC"
 msgid ""
-"Rebuilds the picture at the output resolution from several smaller frames, in the place of the "
-"console's own DLSS: AMD FSR 3.1 (any graphics card), AMD FSR 4 (the Radeon cards its library "
-"supports) or NVIDIA DLSS (RTX cards)."
+"Rebuilds the picture at the output resolution from several smaller frames: AMD FSR 3.1 (any "
+"graphics card) or AMD FSR 4 (the Radeon cards its library supports)."
 msgstr "以較低解析度算繪比賽畫面，再用多個幀重建：NVIDIA DLSS（RTX GPU）或 AMD FSR 3.1（任何 GPU）。邊緣比遊戲內建的縮放更銳利、更穩定；HUD 保持清晰。"
 
 #, fuzzy
@@ -388,91 +299,6 @@ msgstr "超級效能"
 msgctxt "UI_MENU_TQ_NATIVE_AA"
 msgid "Native AA"
 msgstr "原生抗鋸齒"
-
-msgctxt "UI_MENU_DLSS_PRESET"
-msgid "DLSS model"
-msgstr "DLSS 模型"
-
-msgctxt "UI_MENU_DLSS_PRESET_DESC"
-msgid ""
-"NVIDIA's model DLSS uses: the default of the DLSS version next to the game, or presets J, K, L, M."
-msgstr "NVIDIA DLSS 使用的模型：遊戲旁邊 DLSS 版本的預設模型，或預設集 J、K、L、M。"
-
-msgctxt "UI_MENU_DLSS_PRESET_DEFAULT"
-msgid "Default"
-msgstr "預設"
-
-msgctxt "UI_MENU_CAS"
-msgid "CAS sharpening"
-msgstr "CAS 銳化"
-
-msgctxt "UI_MENU_CAS_DESC"
-msgid ""
-"AMD's contrast adaptive sharpening of the race after DLSS or FSR 3.1, before the HUD is drawn. "
-"Needs AI upscaling on."
-msgstr "在 DLSS 或 FSR 3.1 之後、繪製 HUD 之前，對比賽畫面套用 AMD 的對比自適應銳化。需要開啟 AI 超解析度。"
-
-msgctxt "UI_MENU_CAS_SHARPNESS"
-msgid "CAS strength"
-msgstr "CAS 強度"
-
-msgctxt "UI_MENU_CAS_SHARPNESS_DESC"
-msgid "How strongly CAS sharpens: 0 is the lightest touch, 100 the strongest."
-msgstr "CAS 的銳化強度：0 最輕，100 最強。"
-
-msgctxt "UI_MENU_UPSCALER"
-msgid "Scaling to the window"
-msgstr "縮放到視窗"
-
-msgctxt "UI_MENU_UPSCALER_DESC"
-msgid ""
-"How the picture is scaled when the window is larger than the game resolution. FSR keeps edges and "
-"detail sharper than bilinear."
-msgstr "視窗大於遊戲解析度時畫面的縮放方式。FSR 比雙線性更能保持邊緣和細節的清晰。"
-
-msgctxt "UI_MENU_UPSCALER_FSR"
-msgid "AMD FSR 1"
-msgstr "AMD FSR 1"
-
-msgctxt "UI_MENU_UPSCALER_BILINEAR"
-msgid "Bilinear"
-msgstr "雙線性"
-
-msgctxt "UI_MENU_PICTURE_FIT"
-msgid "Picture shape"
-msgstr "畫面形狀"
-
-msgctxt "UI_MENU_PICTURE_FIT_DESC"
-msgid ""
-"When the window's shape differs from the game resolution's (a 16:9 game on the Steam Deck's 16:10 "
-"screen), keep the picture's proportions with black bars, or stretch it over the whole window."
-msgstr "視窗的比例與遊戲解析度不同時（例如 Steam Deck 的 16:10 螢幕上執行 16:9 的遊戲），可以加黑邊保持畫面比例，或拉伸鋪滿整個視窗。"
-
-msgctxt "UI_MENU_PICTURE_FIT_KEEP"
-msgid "Keep (bars)"
-msgstr "保持（黑邊）"
-
-msgctxt "UI_MENU_PICTURE_FIT_STRETCH"
-msgid "Stretch"
-msgstr "拉伸"
-
-msgctxt "UI_MENU_HDR"
-msgid "HDR"
-msgstr ""
-
-msgctxt "UI_MENU_HDR_DESC"
-msgid ""
-"Auto shows the game in HDR when the display is in HDR (on Windows, Use HDR in the display "
-"settings). Off always shows it in SDR, and the display stays in its own mode."
-msgstr ""
-
-msgctxt "UI_MENU_HDR_ACTIVE"
-msgid "in use: HDR"
-msgstr ""
-
-msgctxt "UI_MENU_HDR_INACTIVE"
-msgid "in use: SDR, the display is not in HDR"
-msgstr ""
 
 msgctxt "UI_MENU_SHARPNESS"
 msgid "FSR sharpness"
@@ -518,36 +344,6 @@ msgid ""
 "time."
 msgstr "不輸出聲音。切換靜音鍵（預設為 \\，在「操作」分頁）可隨時開關。"
 
-msgctxt "UI_MENU_PAD_LAYOUT"
-msgid "Button layout"
-msgstr "按鍵配置"
-
-msgctxt "UI_MENU_PAD_LAYOUT_DESC"
-msgid ""
-"Which button is A. Nintendo: the right one, as on a Switch. Xbox: the bottom one, as labelled on "
-"an Xbox controller (cross on a PlayStation controller). Automatic picks Nintendo for controllers "
-"with Nintendo labels and Xbox for the others."
-msgstr ""
-"決定哪個鍵是 A。Nintendo：右側的鍵，與 Switch 相同。Xbox：下方的鍵，與 Xbox 控制器上的標示一致（PlayStation 控制器上為叉鍵）。「自動」會為帶有 "
-"Nintendo 標示的控制器選擇 Nintendo，其他控制器選擇 Xbox。"
-
-msgctxt "UI_MENU_PAD_LAYOUT_AUTO"
-msgid "Automatic"
-msgstr "自動"
-
-msgctxt "UI_MENU_PAD_LAYOUT_NINTENDO"
-msgid "Nintendo (A right)"
-msgstr "Nintendo（A 在右）"
-
-msgctxt "UI_MENU_PAD_LAYOUT_XBOX"
-msgid "Xbox (A bottom)"
-msgstr "Xbox（A 在下）"
-
-#. printf format: keep every %... conversion, in the same order.
-msgctxt "UI_MENU_PAD_LAYOUT_IN_USE"
-msgid "in use: %s"
-msgstr "正在使用：%s"
-
 msgctxt "UI_MENU_STICK_DEADZONE"
 msgid "Stick dead zone"
 msgstr "搖桿死區"
@@ -556,8 +352,7 @@ msgstr "搖桿死區"
 #| msgid ""
 #| "How far a stick must tilt before it counts. Raise it if the kart drifts with the stick at rest."
 msgctxt "UI_MENU_STICK_DEADZONE_DESC"
-msgid ""
-"How far a stick must tilt before it counts. Raise it if the ship steers with the stick at rest."
+msgid "How far a stick must tilt before it counts. Raise it if Elliot walks with the stick at rest."
 msgstr "搖桿需要傾斜多少才算輸入。放開搖桿時卡丁車仍在移動的話請調高。"
 
 msgctxt "UI_MENU_MENU_SHORTCUT"
@@ -839,89 +634,96 @@ msgctxt "UI_BIND_SHAKE"
 msgid "Shake Controller"
 msgstr "搖晃手把"
 
+#, fuzzy
+#| msgid "Accelerate; confirm in menus."
 msgctxt "UI_BIND_DESC_A"
-msgid "Accelerate; confirm in menus."
+msgid "Act: talk, examine, grab; confirm in menus."
 msgstr "加速；在選單中確定。"
 
 #, fuzzy
 #| msgid "Brake, reverse; back in menus."
 msgctxt "UI_BIND_DESC_B"
-msgid "Back in menus."
+msgid "Jump; back in menus."
 msgstr "煞車、倒車；在選單中返回。"
 
 #, fuzzy
 #| msgid "Rear view."
 msgctxt "UI_BIND_DESC_X"
-msgid "Switch phase (blue or orange)."
+msgid "Second weapon."
 msgstr "後視。"
 
 #, fuzzy
 #| msgid "World map (free roam)."
 msgctxt "UI_BIND_DESC_Y"
-msgid "Not used in a race."
+msgid "First weapon."
 msgstr "世界地圖（自由行駛）。"
 
 #, fuzzy
 #| msgid "No action in the game's control list."
 msgctxt "UI_BIND_DESC_LCLICK"
-msgid "With the right stick click: opens this menu."
+msgid "With the right stick click: opens these options."
 msgstr "遊戲操作列表中沒有對應的動作。"
 
 #, fuzzy
 #| msgid "No action in the game's control list."
 msgctxt "UI_BIND_DESC_RCLICK"
-msgid "With the left stick click: opens this menu."
+msgid "Fairy messages. With the left stick click: opens these options."
 msgstr "遊戲操作列表中沒有對應的動作。"
 
 #, fuzzy
 #| msgid "Use an item."
 msgctxt "UI_BIND_DESC_L"
-msgid "Jump."
+msgid "The fairy's action; switches automatic text in conversations."
 msgstr "使用道具。"
 
 #, fuzzy
 #| msgid "Hop, drift, charge jump, trick."
 msgctxt "UI_BIND_DESC_R"
-msgid "Boost."
+msgid "Guard."
 msgstr "跳躍動作、漂移、蓄力跳躍、特技。"
 
 #, fuzzy
 #| msgid "Use an item."
 msgctxt "UI_BIND_DESC_ZL"
-msgid "Lean left."
+msgid "Shortcut for the fairy's abilities."
 msgstr "使用道具。"
 
 #, fuzzy
 #| msgid "Hop, drift, charge jump, trick."
 msgctxt "UI_BIND_DESC_ZR"
-msgid "Lean right."
+msgid "Shortcut for equipment."
 msgstr "跳躍動作、漂移、蓄力跳躍、特技。"
 
 #, fuzzy
 #| msgid "Pause, settings."
 msgctxt "UI_BIND_DESC_PLUS"
-msgid "Pause."
+msgid "The game's menu."
 msgstr "暫停、設定。"
 
 #, fuzzy
 #| msgid "Photo mode."
 msgctxt "UI_BIND_DESC_MINUS"
-msgid "Not used in a race."
+msgid "Map."
 msgstr "拍照模式。"
 
 #, fuzzy
 #| msgid "Down rewinds; all four move in menus."
 msgctxt "UI_BIND_DESC_DPAD"
-msgid "Change the view in a race; move in menus."
+msgid "Tells the fairy to circle (up), stay (right), return (down) or come (left); moves in menus."
 msgstr "下鍵倒帶；在選單中四個方向都用於移動。"
 
+#, fuzzy
+#| msgid "Steers like the left stick. The controller's left stick always works too."
 msgctxt "UI_BIND_DESC_MOVE"
-msgid "Steers like the left stick. The controller's left stick always works too."
+msgid "Moves like the left stick. The controller's left stick always works too."
 msgstr "與左搖桿一樣駕駛。控制器的左搖桿也始終可用。"
 
+#, fuzzy
+#| msgid ""
+#| "Turns the camera like the right stick. The mouse and the controller's right stick always work too."
 msgctxt "UI_BIND_DESC_CAMERA"
 msgid ""
-"Turns the camera like the right stick. The mouse and the controller's right stick always work too."
+"Moves the fairy like the right stick. The mouse and the controller's right stick always work too."
 msgstr "與右搖桿一樣轉動鏡頭。滑鼠和控制器的右搖桿也始終可用。"
 
 #, fuzzy
@@ -1415,7 +1217,9 @@ msgstr "%s 已加密：遊戲的 exefs 必須先解密"
 #| "the game is not Mario Kart World 1.0.0, 1.8.0 or 1.9.0 (build id %s): only those versions are "
 #| "supported"
 msgctxt "UI_SETUP_ERR_VERSION"
-msgid "the game is not The Adventures of Elliot version 1.1.0 (build id %s): only that version is supported"
+msgid ""
+"the game is not The Adventures of Elliot version 1.1.0 (build id %s): only that version is "
+"supported"
 msgstr "遊戲不是 Mario Kart World 1.0.0/1.8.0/1.9.0（建置 ID %s）：僅支援 1.0.0/1.8.0/1.9.0"
 
 #. %s: how many files the player's RomFS has.
@@ -1577,8 +1381,8 @@ msgstr ""
 
 msgctxt "UI_SETUP_INTRO"
 msgid ""
-"Choose your own legally dumped copy of The Adventures of Elliot and where the game should go. Everything else "
-"it needs is included."
+"Choose your own legally dumped copy of The Adventures of Elliot and where the game should go. "
+"Everything else it needs is included."
 msgstr ""
 
 msgctxt "UI_SETUP_CHOOSE_GAME"
@@ -1651,45 +1455,4 @@ msgstr ""
 #. printf format: keep every %... conversion, in the same order.
 msgctxt "UI_SETUP_ERR_FSR4"
 msgid "the FSR 4 library cannot be used: %s"
-msgstr ""
-
-msgctxt "UI_MENU_MOTION_BLUR"
-msgid "Motion blur"
-msgstr ""
-
-msgctxt "UI_MENU_MOTION_BLUR_DESC"
-msgid "The game's blur of the picture at speed. Off keeps every frame sharp. Applies at once."
-msgstr ""
-
-msgctxt "UI_MENU_VIGNETTE"
-msgid "Vignette"
-msgstr ""
-
-msgctxt "UI_MENU_VIGNETTE_DESC"
-msgid ""
-"The game's darkening of the picture's edges. Off keeps the corners as bright as the middle. "
-"Applies at once."
-msgstr ""
-
-msgctxt "UI_MENU_CHROMATIC"
-msgid "Chromatic aberration"
-msgstr ""
-
-msgctxt "UI_MENU_CHROMATIC_DESC"
-msgid ""
-"The game's colour fringes towards the picture's edges, as from a camera lens. Applies at once."
-msgstr ""
-
-msgctxt "UI_MENU_DRAW_DISTANCE"
-msgid "Draw distance"
-msgstr ""
-
-msgctxt "UI_MENU_DRAW_DISTANCE_DESC"
-msgid ""
-"How far away trees, rocks and other scenery are drawn and keep their detail. Lower is a little "
-"easier on the graphics card, with simpler trees and more pop-in. Applies from the next race."
-msgstr ""
-
-msgctxt "UI_MENU_DRAW_DISTANCE_CONSOLE"
-msgid "Console (100 %)"
 msgstr ""

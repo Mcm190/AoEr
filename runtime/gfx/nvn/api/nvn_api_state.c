@@ -154,17 +154,18 @@ NVN_API(nvnCommandBufferBindVertexAttribState) {
     cmd_t *o = cmd_of(c);
     int n = (int)arg_x(c, 1);
     if (n < 0 || n > 32) { rt_log("nvn: BindVertexAttribState n %d", n); return; }
-    // NVN2 has 32 attributes and FAST Fusion always binds all of them, the unused ones without a format. None of its
-    // vertex shaders reads one past 15, so the replay keeps 16.
+    // NVN2 has 32 attributes and a game may bind all of them, the unused ones without a format. The replay keeps the
+    // first NVN_VATTRS: no vertex shader of Elliot reads one past 16. With 16 of them every animated mesh (monsters,
+    // guideposts) read another draw's place in the instance-id list and stood for a frame where another object does.
     const uint32_t *st = arg_p(c, 2);
     int hw = n > 16 ? 132 : 68;   // the driver always writes all attribute formats: 1 + 16 (32) words
-    for (int i = 16; i < n; i++) {
+    for (int i = NVN_VATTRS; i < n; i++) {
         static int once;
         va_st a;
         memcpy(&a, &st[i], sizeof a);
         if (a.fmt && !once++) rt_log("nvn: BindVertexAttribState: attribute %d has format %#x and is not replayed", i, a.fmt);
     }
-    if (n > 16) n = 16;
+    if (n > NVN_VATTRS) n = NVN_VATTRS;
     p_bind_vattr *r = RECN_RAW(o, OP_BIND_VATTR, p_bind_vattr, st, n);
     r->first = 0;
     r->n = n;

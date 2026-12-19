@@ -354,7 +354,21 @@ void input_sdl_event(const SDL_Event *e) {
 
 // ---- input_wsys.h
 int ikb_foreground(void) { return focused != 0; }
-int ikb_down(int key) { return key > 0 && key < KEY_COUNT && key_held[key]; }
+static volatile uint64_t key_test[KEY_COUNT];   // ikb_test: held until then (plat_now_ns)
+int ikb_down(int key) {
+    if (key <= 0 || key >= KEY_COUNT) return 0;
+    uint64_t t = __atomic_load_n(&key_test[key], __ATOMIC_RELAXED);
+    return key_held[key] || (t && plat_now_ns() < t);
+}
+int ikb_test(const char *name, int ms) {
+    for (int k = 1; k < KEY_COUNT; k++) {
+        const char *n = input_key_name(k);
+        if (!n || strcmp(n, name)) continue;
+        __atomic_store_n(&key_test[k], plat_now_ns() + (uint64_t)ms * 1000000u, __ATOMIC_RELAXED);
+        return 1;
+    }
+    return 0;
+}
 int ikb_escape(void) { return esc_held != 0; }
 int ikb_captured(void) { return captured != 0; }
 

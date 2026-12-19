@@ -1,16 +1,17 @@
 # Credits
 
-## mkw-recomp
+## FZFr and mkw-recomp
 
-FZFr started from [mkw-recomp](https://github.com/adriadam10/mkw-recomp) by Adrià 
-([@adriadam10](https://github.com/adriadam10)), at commit `ae0b507`. The generator in `recomp/`, the runtime in `runtime/`,
-the shader translator in `sm86/`, the tools in `tools/`, the in-game menu and its translations in `i18n/` are that
-project's work, changed here for FAST Fusion. MIT licence: [LICENSE.mkw-recomp](LICENSE.mkw-recomp).
+AoEr started from [FZFr](https://github.com/Mcm190/FZFr), the same author's port of FAST Fusion. FZFr started from
+[mkw-recomp](https://github.com/adriadam10/mkw-recomp) by Adrià ([@adriadam10](https://github.com/adriadam10)), at commit
+`ae0b507`. The generator in `recomp/`, the runtime in `runtime/`, the shader translator in `sm86/`, the tools in `tools/`,
+the in-game menu and its translations in `i18n/` are that project's work, changed here for The Adventures of Elliot. MIT
+licence: [LICENSE.mkw-recomp](LICENSE.mkw-recomp).
 
 Many comments in the code give a date, an issue number or a measurement. Most were written in mkw-recomp about the game
-that project runs, and are kept because they explain why the code is as it is.
+that project runs, and are kept because they explain why the code is as it is. Others name FAST Fusion, for the same reason.
 
-## Projects mkw-recomp and FZFr use code or ideas from
+## Projects mkw-recomp, FZFr and AoEr use code or ideas from
 
 | Project | Where | Licence |
 |---|---|---|
@@ -30,6 +31,7 @@ that project runs, and are kept because they explain why the code is as it is.
 |---|---|---|
 | [Dear ImGui](https://github.com/ocornut/imgui) | `runtime/third_party/imgui` | MIT |
 | [AMD FidelityFX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK) | `third_party/FidelityFX`, `runtime/third_party/ffx_sdk`, `runtime/shaders/ffx` | MIT |
+| [ooz](https://github.com/powzix/ooz) by Powzix, the decoder of the compression in the game's Unreal containers | `third_party/ooz` | GPL-3.0 or later |
 | [bc7enc](https://github.com/richgel999/bc7enc_rdo) | `runtime/third_party/bc7enc` | MIT |
 | [NXFormat](https://github.com/fab918/nxformat) | `runtime/third_party/nxformat` | MIT |
 | Nunito, Roboto, Noto Sans Arabic, Noto Sans Devanagari | `runtime/ui/fonts` | Their licences are beside the files |

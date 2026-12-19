@@ -48,40 +48,6 @@ msgctxt "UI_MENU_TAB_GRAPHICS"
 msgid "Graphics"
 msgstr "Grafika"
 
-msgctxt "UI_MENU_ANISO"
-msgid "Texture filtering"
-msgstr "Filtrowanie tekstur"
-
-msgctxt "UI_MENU_ANISO_DESC"
-msgid ""
-"Sharpness of textures seen far away or at a low angle, such as the road ahead. Game uses what "
-"each texture asks for. Impact on frame rate: low."
-msgstr ""
-"Ostrość tekstur widzianych z daleka lub pod małym kątem, jak droga przed tobą. Gra używa tego, o "
-"co prosi każda tekstura. Wpływ na liczbę klatek: mały."
-
-msgctxt "UI_MENU_ANISO_GAME"
-msgid "Game"
-msgstr "Gra"
-
-msgctxt "UI_MENU_DETAIL_LOW"
-msgid "Low"
-msgstr "Niski"
-
-msgctxt "UI_MENU_DETAIL_MEDIUM"
-msgid "Medium"
-msgstr "Średni"
-
-msgctxt "UI_MENU_DETAIL_HIGH"
-msgid "High"
-msgstr "Wysoki"
-
-#, fuzzy
-#| msgid "Very high"
-msgctxt "UI_MENU_DETAIL_ULTRA"
-msgid "Ultra"
-msgstr "Bardzo wysoki"
-
 msgctxt "UI_MENU_CONTINUE"
 msgid "Continue"
 msgstr "Kontynuuj"
@@ -144,26 +110,6 @@ msgid "Size of the game window when not fullscreen."
 msgstr "Rozmiar okna gry poza pełnym ekranem."
 
 #, fuzzy
-#| msgid "Quality"
-msgctxt "UI_MENU_QUALITY"
-msgid "Graphics quality"
-msgstr "Jakość"
-
-#, fuzzy
-#| msgid ""
-#| "Sets the rows below at once. Console looks like the Switch 2; Low and Medium are lighter for the "
-#| "graphics card, High and Very high sharper. Changing a row makes it Custom. The internal "
-#| "resolution is what changes the frame rate most."
-msgctxt "UI_MENU_QUALITY_DESC"
-msgid ""
-"Shadows, reflections and effects: the game's own Performance, Balanced, Quality and Ultra Quality "
-"modes, without their limits on resolution and frame rate."
-msgstr ""
-"Ustawia naraz poniższe wiersze. Konsola wygląda jak Switch 2; Niska i Średnia mniej obciążają "
-"kartę graficzną, Wysoka i Bardzo wysoka są ostrzejsze. Zmiana wiersza przełącza na Własną. "
-"Rozdzielczość wewnętrzna najbardziej wpływa na liczbę klatek."
-
-#, fuzzy
 #| msgid "Internal resolution"
 msgctxt "UI_MENU_RESOLUTION"
 msgid "Output resolution"
@@ -187,8 +133,8 @@ msgstr "Proporcje obrazu"
 
 msgctxt "UI_MENU_ASPECT_DESC"
 msgid ""
-"The shape of the picture. A wider one shows more of the track on both sides; the race display and "
-"the menus keep their place in the middle."
+"The shape of the picture. A wider one shows more of the world on both sides. Videos and the title "
+"screen stay 16:9."
 msgstr ""
 
 msgctxt "UI_MENU_ASPECT_WINDOW"
@@ -266,55 +212,9 @@ msgctxt "UI_PERF_LINE_FPS_FG"
 msgid "%.0f/%.0f fps"
 msgstr "%.0f/%.0f kl./s"
 
-msgctxt "UI_MENU_FPS"
-msgid "Frame rate"
-msgstr "Liczba klatek"
-
-#, fuzzy
-#| msgid ""
-#| "Frames per second the game aims for. Automatic lowers it from 60 to 30, 20 or 15 when frames take "
-#| "too long, so the race always runs at its real speed. At 20 or 15, Frame generation can show the "
-#| "frames in between. 20 and 15 apply only in races: menus, movies and loading screens go at 30 at "
-#| "most, as on the console."
-msgctxt "UI_MENU_FPS_DESC"
-msgid ""
-"Frames per second. The race runs at its real speed at all of them. 120 also moves the ships 120 "
-"times a second: it needs a fast processor, and a screen of 120 Hz or more to show it."
-msgstr ""
-"Liczba klatek na sekundę, do której dąży gra. Automatycznie obniża ją z 60 do 30, 20 lub 15, gdy "
-"klatka trwa zbyt długo, dzięki czemu wyścig zawsze działa w prawdziwym tempie. Przy 20 lub 15 "
-"Generowanie klatek może wyświetlać klatki pośrednie. 20 i 15 działają tylko w wyścigu: menu, "
-"filmy i ekrany ładowania działają najwyżej w 30, jak na konsoli."
-
 msgctxt "UI_MENU_FPS_AUTO"
 msgid "Automatic"
 msgstr "Automatycznie"
-
-msgctxt "UI_MENU_LOGIC_HZ"
-msgid "Logic rate"
-msgstr "Częstotliwość logiki"
-
-msgctxt "UI_MENU_FRAMEGEN"
-msgid "Frame generation"
-msgstr "Generowanie klatek"
-
-msgctxt "UI_MENU_FRAMEGEN_DESC"
-msgid ""
-"Shows frames made between the game's own: 2x turns 30 fps into 60. Automatic makes only as many "
-"as divide your monitor's refresh rate evenly. Adds up to one frame of delay, and fast motion can "
-"smear. Not on the console."
-msgstr ""
-"Pokazuje klatki tworzone między klatkami gry: 2x zamienia 30 fps w 60. „Automatycznie” tworzy "
-"tylko tyle, ile dzieli odświeżanie monitora na równe części. Dodaje do jednej klatki opóźnienia, "
-"a szybki ruch może się rozmazywać. Konsola tego nie robi."
-
-msgctxt "UI_MENU_FRAMEGEN_UNEVEN"
-msgid ""
-"At the game's frame rate now, this factor does not divide your screen's refresh rate evenly: "
-"motion judders. Automatic avoids it."
-msgstr ""
-"Przy obecnym fps gry ten mnożnik nie dzieli odświeżania ekranu na równe części: ruch się "
-"przycina. „Automatycznie” tego unika."
 
 msgctxt "UI_MENU_VRAM_FULL"
 msgid ""
@@ -363,9 +263,8 @@ msgstr ""
 #| "stays sharp."
 msgctxt "UI_MENU_TEMPORAL_DESC"
 msgid ""
-"Rebuilds the picture at the output resolution from several smaller frames, in the place of the "
-"console's own DLSS: AMD FSR 3.1 (any graphics card), AMD FSR 4 (the Radeon cards its library "
-"supports) or NVIDIA DLSS (RTX cards)."
+"Rebuilds the picture at the output resolution from several smaller frames: AMD FSR 3.1 (any "
+"graphics card) or AMD FSR 4 (the Radeon cards its library supports)."
 msgstr ""
 "Renderuje wyścig w niższej rozdzielczości i odtwarza go z kilku klatek: NVIDIA DLSS (GPU RTX) lub "
 "AMD FSR 3.1 (dowolny GPU). Ostrzejsze i stabilniejsze krawędzie niż przy skalowaniu gry; HUD "
@@ -413,97 +312,6 @@ msgctxt "UI_MENU_TQ_NATIVE_AA"
 msgid "Native AA"
 msgstr "Natywne AA"
 
-msgctxt "UI_MENU_DLSS_PRESET"
-msgid "DLSS model"
-msgstr "Model DLSS"
-
-msgctxt "UI_MENU_DLSS_PRESET_DESC"
-msgid ""
-"NVIDIA's model DLSS uses: the default of the DLSS version next to the game, or presets J, K, L, M."
-msgstr "Model używany przez NVIDIA DLSS: domyślny dla wersji DLSS obok gry albo presety J, K, L, M."
-
-msgctxt "UI_MENU_DLSS_PRESET_DEFAULT"
-msgid "Default"
-msgstr "Domyślny"
-
-msgctxt "UI_MENU_CAS"
-msgid "CAS sharpening"
-msgstr "Wyostrzanie CAS"
-
-msgctxt "UI_MENU_CAS_DESC"
-msgid ""
-"AMD's contrast adaptive sharpening of the race after DLSS or FSR 3.1, before the HUD is drawn. "
-"Needs AI upscaling on."
-msgstr ""
-"Adaptacyjne wyostrzanie kontrastu AMD, stosowane do wyścigu po DLSS lub FSR 3.1, zanim zostanie "
-"narysowany HUD. Wymaga włączonego skalowania AI."
-
-msgctxt "UI_MENU_CAS_SHARPNESS"
-msgid "CAS strength"
-msgstr "Siła CAS"
-
-msgctxt "UI_MENU_CAS_SHARPNESS_DESC"
-msgid "How strongly CAS sharpens: 0 is the lightest touch, 100 the strongest."
-msgstr "Jak mocno CAS wyostrza: 0 to najlżej, 100 najmocniej."
-
-msgctxt "UI_MENU_UPSCALER"
-msgid "Scaling to the window"
-msgstr "Skalowanie do okna"
-
-msgctxt "UI_MENU_UPSCALER_DESC"
-msgid ""
-"How the picture is scaled when the window is larger than the game resolution. FSR keeps edges and "
-"detail sharper than bilinear."
-msgstr ""
-"Jak skalowany jest obraz, gdy okno jest większe niż rozdzielczość gry. FSR zachowuje ostrzejsze "
-"krawędzie i detale niż dwuliniowe."
-
-msgctxt "UI_MENU_UPSCALER_FSR"
-msgid "AMD FSR 1"
-msgstr "AMD FSR 1"
-
-msgctxt "UI_MENU_UPSCALER_BILINEAR"
-msgid "Bilinear"
-msgstr "Dwuliniowe"
-
-msgctxt "UI_MENU_PICTURE_FIT"
-msgid "Picture shape"
-msgstr "Kształt obrazu"
-
-msgctxt "UI_MENU_PICTURE_FIT_DESC"
-msgid ""
-"When the window's shape differs from the game resolution's (a 16:9 game on the Steam Deck's 16:10 "
-"screen), keep the picture's proportions with black bars, or stretch it over the whole window."
-msgstr ""
-"Gdy kształt okna różni się od rozdzielczości gry (gra 16:9 na ekranie 16:10 Steam Decka), "
-"zachowuje proporcje obrazu z czarnymi pasami albo rozciąga go na całe okno."
-
-msgctxt "UI_MENU_PICTURE_FIT_KEEP"
-msgid "Keep (bars)"
-msgstr "Zachowaj (pasy)"
-
-msgctxt "UI_MENU_PICTURE_FIT_STRETCH"
-msgid "Stretch"
-msgstr "Rozciągnij"
-
-msgctxt "UI_MENU_HDR"
-msgid "HDR"
-msgstr ""
-
-msgctxt "UI_MENU_HDR_DESC"
-msgid ""
-"Auto shows the game in HDR when the display is in HDR (on Windows, Use HDR in the display "
-"settings). Off always shows it in SDR, and the display stays in its own mode."
-msgstr ""
-
-msgctxt "UI_MENU_HDR_ACTIVE"
-msgid "in use: HDR"
-msgstr ""
-
-msgctxt "UI_MENU_HDR_INACTIVE"
-msgid "in use: SDR, the display is not in HDR"
-msgstr ""
-
 msgctxt "UI_MENU_SHARPNESS"
 msgid "FSR sharpness"
 msgstr "Ostrość FSR"
@@ -550,37 +358,6 @@ msgstr ""
 "Bez dźwięku. Klawisz Przełącz wyciszenie (domyślnie \\, na karcie Sterowanie) włącza i wyłącza go "
 "w każdej chwili."
 
-msgctxt "UI_MENU_PAD_LAYOUT"
-msgid "Button layout"
-msgstr "Układ przycisków"
-
-msgctxt "UI_MENU_PAD_LAYOUT_DESC"
-msgid ""
-"Which button is A. Nintendo: the right one, as on a Switch. Xbox: the bottom one, as labelled on "
-"an Xbox controller (cross on a PlayStation controller). Automatic picks Nintendo for controllers "
-"with Nintendo labels and Xbox for the others."
-msgstr ""
-"Który przycisk to A. Nintendo: prawy, jak w Switchu. Xbox: dolny, jak oznaczono na kontrolerze "
-"Xbox (krzyżyk w kontrolerze PlayStation). Automatycznie wybiera Nintendo dla kontrolerów z "
-"oznaczeniami Nintendo, a Xbox dla pozostałych."
-
-msgctxt "UI_MENU_PAD_LAYOUT_AUTO"
-msgid "Automatic"
-msgstr "Automatycznie"
-
-msgctxt "UI_MENU_PAD_LAYOUT_NINTENDO"
-msgid "Nintendo (A right)"
-msgstr "Nintendo (A z prawej)"
-
-msgctxt "UI_MENU_PAD_LAYOUT_XBOX"
-msgid "Xbox (A bottom)"
-msgstr "Xbox (A na dole)"
-
-#. printf format: keep every %... conversion, in the same order.
-msgctxt "UI_MENU_PAD_LAYOUT_IN_USE"
-msgid "in use: %s"
-msgstr "używane: %s"
-
 msgctxt "UI_MENU_STICK_DEADZONE"
 msgid "Stick dead zone"
 msgstr "Martwa strefa gałki"
@@ -589,8 +366,7 @@ msgstr "Martwa strefa gałki"
 #| msgid ""
 #| "How far a stick must tilt before it counts. Raise it if the kart drifts with the stick at rest."
 msgctxt "UI_MENU_STICK_DEADZONE_DESC"
-msgid ""
-"How far a stick must tilt before it counts. Raise it if the ship steers with the stick at rest."
+msgid "How far a stick must tilt before it counts. Raise it if Elliot walks with the stick at rest."
 msgstr ""
 "Jak mocno trzeba wychylić gałkę, zanim zadziała. Zwiększ, jeśli gokart rusza się przy puszczonej "
 "gałce."
@@ -890,89 +666,96 @@ msgctxt "UI_BIND_SHAKE"
 msgid "Shake Controller"
 msgstr "Potrząśnij kontrolerem"
 
+#, fuzzy
+#| msgid "Accelerate; confirm in menus."
 msgctxt "UI_BIND_DESC_A"
-msgid "Accelerate; confirm in menus."
+msgid "Act: talk, examine, grab; confirm in menus."
 msgstr "Przyspieszenie; potwierdzenie w menu."
 
 #, fuzzy
 #| msgid "Brake, reverse; back in menus."
 msgctxt "UI_BIND_DESC_B"
-msgid "Back in menus."
+msgid "Jump; back in menus."
 msgstr "Hamowanie, cofanie; powrót w menu."
 
 #, fuzzy
 #| msgid "Rear view."
 msgctxt "UI_BIND_DESC_X"
-msgid "Switch phase (blue or orange)."
+msgid "Second weapon."
 msgstr "Widok do tyłu."
 
 #, fuzzy
 #| msgid "World map (free roam)."
 msgctxt "UI_BIND_DESC_Y"
-msgid "Not used in a race."
+msgid "First weapon."
 msgstr "Mapa świata (swobodna jazda)."
 
 #, fuzzy
 #| msgid "No action in the game's control list."
 msgctxt "UI_BIND_DESC_LCLICK"
-msgid "With the right stick click: opens this menu."
+msgid "With the right stick click: opens these options."
 msgstr "Brak akcji na liście sterowania gry."
 
 #, fuzzy
 #| msgid "No action in the game's control list."
 msgctxt "UI_BIND_DESC_RCLICK"
-msgid "With the left stick click: opens this menu."
+msgid "Fairy messages. With the left stick click: opens these options."
 msgstr "Brak akcji na liście sterowania gry."
 
 #, fuzzy
 #| msgid "Use an item."
 msgctxt "UI_BIND_DESC_L"
-msgid "Jump."
+msgid "The fairy's action; switches automatic text in conversations."
 msgstr "Użycie przedmiotu."
 
 #, fuzzy
 #| msgid "Hop, drift, charge jump, trick."
 msgctxt "UI_BIND_DESC_R"
-msgid "Boost."
+msgid "Guard."
 msgstr "Podskok, drift, naładowany skok, wyczyn."
 
 #, fuzzy
 #| msgid "Use an item."
 msgctxt "UI_BIND_DESC_ZL"
-msgid "Lean left."
+msgid "Shortcut for the fairy's abilities."
 msgstr "Użycie przedmiotu."
 
 #, fuzzy
 #| msgid "Hop, drift, charge jump, trick."
 msgctxt "UI_BIND_DESC_ZR"
-msgid "Lean right."
+msgid "Shortcut for equipment."
 msgstr "Podskok, drift, naładowany skok, wyczyn."
 
 #, fuzzy
 #| msgid "Pause, settings."
 msgctxt "UI_BIND_DESC_PLUS"
-msgid "Pause."
+msgid "The game's menu."
 msgstr "Pauza, ustawienia."
 
 #, fuzzy
 #| msgid "Photo mode."
 msgctxt "UI_BIND_DESC_MINUS"
-msgid "Not used in a race."
+msgid "Map."
 msgstr "Tryb zdjęć."
 
 #, fuzzy
 #| msgid "Down rewinds; all four move in menus."
 msgctxt "UI_BIND_DESC_DPAD"
-msgid "Change the view in a race; move in menus."
+msgid "Tells the fairy to circle (up), stay (right), return (down) or come (left); moves in menus."
 msgstr "Dół cofa czas; wszystkie cztery poruszają po menu."
 
+#, fuzzy
+#| msgid "Steers like the left stick. The controller's left stick always works too."
 msgctxt "UI_BIND_DESC_MOVE"
-msgid "Steers like the left stick. The controller's left stick always works too."
+msgid "Moves like the left stick. The controller's left stick always works too."
 msgstr "Kieruje jak lewa gałka. Lewa gałka kontrolera też zawsze działa."
 
+#, fuzzy
+#| msgid ""
+#| "Turns the camera like the right stick. The mouse and the controller's right stick always work too."
 msgctxt "UI_BIND_DESC_CAMERA"
 msgid ""
-"Turns the camera like the right stick. The mouse and the controller's right stick always work too."
+"Moves the fairy like the right stick. The mouse and the controller's right stick always work too."
 msgstr "Obraca kamerę jak prawa gałka. Mysz i prawa gałka kontrolera też zawsze działają."
 
 #, fuzzy
@@ -1470,7 +1253,9 @@ msgstr "%s jest zaszyfrowany: exefs gry musi być odszyfrowany"
 #| "the game is not Mario Kart World 1.0.0, 1.8.0 or 1.9.0 (build id %s): only those versions are "
 #| "supported"
 msgctxt "UI_SETUP_ERR_VERSION"
-msgid "the game is not The Adventures of Elliot version 1.1.0 (build id %s): only that version is supported"
+msgid ""
+"the game is not The Adventures of Elliot version 1.1.0 (build id %s): only that version is "
+"supported"
 msgstr ""
 "gra to nie Mario Kart World 1.0.0/1.8.0/1.9.0 (build id %s): obsługiwana jest tylko wersja "
 "1.0.0/1.8.0/1.9.0"
@@ -1642,8 +1427,8 @@ msgstr ""
 
 msgctxt "UI_SETUP_INTRO"
 msgid ""
-"Choose your own legally dumped copy of The Adventures of Elliot and where the game should go. Everything else "
-"it needs is included."
+"Choose your own legally dumped copy of The Adventures of Elliot and where the game should go. "
+"Everything else it needs is included."
 msgstr ""
 
 msgctxt "UI_SETUP_CHOOSE_GAME"
@@ -1716,45 +1501,4 @@ msgstr ""
 #. printf format: keep every %... conversion, in the same order.
 msgctxt "UI_SETUP_ERR_FSR4"
 msgid "the FSR 4 library cannot be used: %s"
-msgstr ""
-
-msgctxt "UI_MENU_MOTION_BLUR"
-msgid "Motion blur"
-msgstr ""
-
-msgctxt "UI_MENU_MOTION_BLUR_DESC"
-msgid "The game's blur of the picture at speed. Off keeps every frame sharp. Applies at once."
-msgstr ""
-
-msgctxt "UI_MENU_VIGNETTE"
-msgid "Vignette"
-msgstr ""
-
-msgctxt "UI_MENU_VIGNETTE_DESC"
-msgid ""
-"The game's darkening of the picture's edges. Off keeps the corners as bright as the middle. "
-"Applies at once."
-msgstr ""
-
-msgctxt "UI_MENU_CHROMATIC"
-msgid "Chromatic aberration"
-msgstr ""
-
-msgctxt "UI_MENU_CHROMATIC_DESC"
-msgid ""
-"The game's colour fringes towards the picture's edges, as from a camera lens. Applies at once."
-msgstr ""
-
-msgctxt "UI_MENU_DRAW_DISTANCE"
-msgid "Draw distance"
-msgstr ""
-
-msgctxt "UI_MENU_DRAW_DISTANCE_DESC"
-msgid ""
-"How far away trees, rocks and other scenery are drawn and keep their detail. Lower is a little "
-"easier on the graphics card, with simpler trees and more pop-in. Applies from the next race."
-msgstr ""
-
-msgctxt "UI_MENU_DRAW_DISTANCE_CONSOLE"
-msgid "Console (100 %)"
 msgstr ""

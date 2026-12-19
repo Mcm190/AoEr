@@ -141,7 +141,10 @@ typedef struct { int32_t enable; uint32_t index; } p_prim_restart;   // SetPrimi
 typedef struct { float n, f; } p_depth_range;
 typedef struct { const prog_t *prog; int32_t stages; } p_bind_program;
 typedef struct { int32_t kind; uint8_t bytes[0x18]; } p_bind_state;      // kind: 0 blend 1 color 2 chmask 3 ms 4 poly 5 ds 6 point size (float)
-typedef struct { int32_t first, n; uint32_t st[16]; } p_bind_vattr;
+// Vertex attributes the replay keeps. NVN2 has 32; Unreal's skeletal meshes read 0-16 (16: the draw's place in the
+// instance-id list). 20 keeps VkPipeState's pointers aligned without padding.
+#define NVN_VATTRS 20
+typedef struct { int32_t first, n; uint32_t st[NVN_VATTRS]; } p_bind_vattr;
 typedef struct { int32_t first, n; vs_st st[16]; } p_bind_vstream;
 typedef struct { int32_t first, n; NVNbufferRange r[16]; } p_bind_vbuf;
 typedef struct { int32_t stage, index; uint64_t addr, size; } p_bind_buf;  // UBO / SSBO

@@ -8,6 +8,8 @@
 //                        volumes; log N: the N frames before it logged to passes.txt too, as AOER_DUMP_LOG)
 //   flight               a flight dump around now (AOER_FLIGHT=1), as F8
 //   press <ticks> <button> [hold]  /  press <ticks> LSTICK|RSTICK x y [hold]   input, <ticks> 60 Hz ticks from now
+//   key NAME [ms]        a keyboard key or mouse button held (100 ms), by its aoer.ini name (input_map.c): goes through the
+//                        keyboard's bindings, unlike press
 //   tex ADDR             textures whose storage or pool-bound Vulkan image covers ADDR (0: every image larger than its storage)
 //   mem ADDR SIZE PATH   SIZE bytes of guest memory at ADDR to PATH (what a CPU-written texture holds)
 //   frame                the present count
@@ -38,6 +40,7 @@
 #include "hacks.h"
 #include "host.h"
 #include "input.h"
+#include "input_wsys.h"
 #include "nvn_api.h"
 #include "vk.h"
 #include "vk_exec.h"
@@ -80,6 +83,12 @@ void ctl_run(char *line) {
     } else if (!strcmp(cmd, "press")) {
         rt_log(input_script_inject(arg) ? "ctl: press %s queued at frame %llu" : "ctl: press %s: bad line (frame %llu)", arg,
                (unsigned long long)frame);
+    } else if (!strcmp(cmd, "key") && *arg) {
+        char name[24] = "";
+        int ms = 100;
+        int ok = sscanf(arg, "%23s %d", name, &ms) >= 1 && ms > 0 && ikb_test(name, ms);
+        rt_log(ok ? "ctl: key %s at frame %llu%s" : "ctl: key %s: no such key (frame %llu)%s", arg, (unsigned long long)frame,
+               ikb_foreground() ? "" : " (no effect: the window does not have the focus)");
     } else if (!strcmp(cmd, "tex") && *arg) {
         vk_texture_report(strtoull(arg, NULL, 0));
     } else if (!strcmp(cmd, "mem") && *arg) {

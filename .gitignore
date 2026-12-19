@@ -52,6 +52,7 @@ firmware/
 *.mp4
 # reviewed screenshots for the README
 !/docs/images/*.png
+!/docs/images/*.jpg
 
 # Unreal archives and intermediate NVN program data
 *.pak

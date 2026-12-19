@@ -1,0 +1,31 @@
+#version 450
+// Unreal's inputs as the temporal upscalers read them (gfx/vk/exec/vk_temporal.c ue_upscale): the motion of every pixel
+// from this frame to the last one in render pixels, and the depth the usual way round. Unreal writes a velocity only for
+// what moves by itself; everything else (0 in the texture) moves with the camera, through View.ClipToPrevClip. Its depth
+// is reversed with an infinite far plane (near / distance).
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(binding = 0) uniform sampler2D depth_tex;
+layout(binding = 5) uniform sampler2D velocity_tex;
+layout(binding = 1, rg16f) uniform writeonly image2D mv_out;
+layout(binding = 2, r32f) uniform writeonly image2D depth_out;
+layout(push_constant) uniform P {
+    mat4 reproj;     // View.ClipToPrevClip, whose rows are the columns here: clip_prev = reproj * clip_this
+    vec4 rect;       // the view's first pixel and size in the textures
+} p;
+
+void main() {
+    ivec2 px = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(px, ivec2(p.rect.zw)))) return;
+    ivec2 at = px + ivec2(p.rect.xy);
+    float d = texelFetch(depth_tex, at, 0).r;
+    vec2 ndc = (vec2(px) + 0.5) / p.rect.zw * vec2(2.0, -2.0) + vec2(-1.0, 1.0);
+    vec4 prev = p.reproj * vec4(ndc, d, 1.0);
+    vec2 v = abs(prev.w) > 1e-7 ? ndc - prev.xy / prev.w : vec2(0.0);
+    vec4 e = texelFetch(velocity_tex, at, 0);
+    if (e.x > 0.0) {                                        // DecodeVelocityFromTexture, with Unreal's gamma encoding
+        v = (e.xy - 32767.0 / 65535.0) / (0.499 * 0.5);
+        v = v * abs(v) * 0.5;
+    }
+    imageStore(mv_out, px, vec4(v * vec2(-0.5, 0.5) * p.rect.zw, 0.0, 0.0));
+    imageStore(depth_out, px, vec4(1.0 - d, 0.0, 0.0, 0.0));
+}

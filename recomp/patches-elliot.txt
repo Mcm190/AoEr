@@ -95,3 +95,23 @@ spin sdk 24b0ec 24b0f0   # 2 instructions; loads
 spin sdk 2f7524 2f7538   # 6 instructions; loads
 spin sdk 556c04 556c24   # 9 instructions; loads
 spin sdk 686e40 686fa4   # 32 instructions; loads
+
+# The level change (ULevelControlSubsystem, 0x41dd098: this, const FName &area, const FName &start tag): with
+# AOER_SCENE_JUMP=1 both names come from the patch page (+0x800, +0x808) while the mask at +0x810 is all ones, so that a test can
+# start a new game in any area.
+set scene AOER_SCENE_JUMP 0
+site scene main 41dd0c0 aa0203f8 @page:x9 f9440927 91202129 ca020129 8a070129 ca090058
+site scene main 41dd0c4 aa0103f7 @page:x9 f9440927 91200129 ca010129 8a070129 ca090037
+
+# The output's size: Unreal reads it from text ("1920x1080f") in one function (main+0x33f1460), at start and whenever
+# r.SetRes changes, and the game sets 1920x1080 over the command line. The size the settings ask for (patch page +0x820
+# width, +0x824 height, written by runtime/core/boot/game_video.c) takes the place of any it reads.
+set output AOER_OUTPUT_SIZE 1
+site output main 33f16d4 b90002b7 @page:x9 b948212a b90002aa
+site output main 33f16e0 b9000288 @page:x9 b948252a b900028a
+
+# Ultrawide: the game's cameras are locked to 16:9 (bConstrainAspectRatio), which leaves bars at the sides of a wider
+# output. In FMinimalViewInfo's projection (main+0x296ce64) the lock does not hold for a camera narrower than the output
+# (patch page +0x828, 0 for 16:9), and Unreal widens the picture at the same height. A wider camera keeps its lock.
+set camera AOER_WIDE_CAMERA 1
+site camera main 296ceb4 3941a288 3941a288 @page:x9 bd482920 bd405e81 1e203821 1e260029 531f7d29 0a290108

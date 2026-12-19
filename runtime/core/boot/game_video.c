@@ -2,6 +2,7 @@
 // in that handle only. The archive and any other reads remain byte-identical.
 #include "game_video.h"
 #include "cfg.h"
+#include "gamelib.h"
 #include "gfx.h"
 #include "host.h"
 #include <stdio.h>
@@ -40,29 +41,29 @@ int game_video_render_size(const char *quality, int *w, int *h) {
     return gfx_window_lines() > 0 || atoi(cfg_value("AOER_RESOLUTION")) > 0;
 }
 
-int game_rate(void) { return atoi(cfg_value("AOER_FPS")) == 120 ? 120 : 60; }
+int game_rate(void) { return 60; }
 
 int game_video_options(char *out, size_t capacity) {
     int h = output_lines(), w = game_video_columns(h);
-    int fps = atoi(cfg_value("AOER_FPS"));
-    if (fps != 30 && fps != 120) fps = 60;
     double share = render_share(cfg_value("AOER_TEMPORAL_QUALITY"));
     int pct = !strcmp(cfg_value("AOER_TEMPORAL"), "off") ? 100 : (int)(100 * share + 0.5);
-    int distance = cfg_int_in("AOER_DRAW_DISTANCE", 30, 100);
-    const char *quality = cfg_value("AOER_QUALITY");
-    int q = !strcmp(quality, "low") ? 0 : !strcmp(quality, "medium") ? 1 : !strcmp(quality, "high") ? 2 : 3;
+    // Frame rate, shadow and effect quality, view distance, motion blur, colour fringe and vignette are not here: the game
+    // sets its own values after these options (read in the running game, 19/12/2026).
     int n = snprintf(out, capacity,
         " -ResX=%d -ResY=%d -ForceRes -ini:Engine:[SystemSettings]:r.SetRes=%dx%d,"
-        "[SystemSettings]:t.MaxFPS=%d,[SystemSettings]:r.DynamicRes.OperationMode=0,"
-        "[SystemSettings]:r.ScreenPercentage=%d,[SystemSettings]:r.ViewDistanceScale=%d.%02d,"
-        "[SystemSettings]:sg.ShadowQuality=%d,[SystemSettings]:sg.EffectsQuality=%d,"
-        "[SystemSettings]:r.MotionBlurQuality=%d,[SystemSettings]:r.SceneColorFringeQuality=%d,"
-        "[SystemSettings]:r.Tonemapper.Quality=%d,"
+        "[SystemSettings]:r.DynamicRes.OperationMode=0,[SystemSettings]:r.ScreenPercentage=%d,"
         "[/Script/Engine.LocalPlayer]:AspectRatioAxisConstraint=AspectRatio_MaintainYFOV",
-        w, h, w, h, fps, pct, distance / 100, distance % 100, q, q,
-        cfg_bool("AOER_MOTION_BLUR") ? 4 : 0, cfg_bool("AOER_CHROMATIC_ABERRATION") ? 1 : 0,
-        cfg_bool("AOER_VIGNETTE") ? 5 : 1);
+        w, h, w, h, pct);
     if (n <= 0 || (size_t)n >= capacity) return 0;
+    // the same size for the output patch (recomp/patches-elliot.txt): the game asks for 1920x1080 after these options
+    const RtGame *g = rt_game();
+    if (g && g->patch_page) {
+        uint32_t *size = (uint32_t *)(uintptr_t)(g->patch_page + 0x820);
+        size[0] = (uint32_t)w, size[1] = (uint32_t)h;
+        // and the shape a camera must have to keep its lock to 16:9: none (0) unless the output is wider
+        float shape = w * 9 > h * 16 + 72 ? (float)w / (float)h * 0.998f : 0.f;
+        memcpy(&size[2], &shape, sizeof shape);
+    }
     const char *more = getenv("AOER_UE_OPTIONS");   // diagnosis: more options, as "-ini:Engine:[SystemSettings]:r.Fog=0"
     if (more && *more) {
         int m = snprintf(out + n, capacity - (size_t)n, " %s", more);
@@ -70,4 +71,38 @@ int game_video_options(char *out, size_t capacity) {
         else out[n] = 0;
     }
     return n;
+}
+
+// Console variables the game sets itself after the command line (its own graphics settings), so the startup options do
+// not hold for them. They are written where Unreal keeps them, at offsets in main of 1.1.0: a pointer to the value's
+// two copies, the game thread's and the render thread's.
+#define AA_METHOD 0x87b21c8ull           // r.AntiAliasingMethod: 1 FXAA, 2 TAA
+#define DYNAMIC_RESOLUTION 0x87c1cc0ull  // r.DynamicRes.OperationMode: the game asks for 2, always on
+#define SCREEN_PERCENTAGE 0x878ed18ull   // r.ScreenPercentage, a float: the game leaves 0, Unreal's own choice by screen
+
+static uint32_t *variable(uint64_t offset) {
+    const RtGame *g = rt_game();
+    for (int i = 0; g && i < g->nmodules; i++)
+        if (!strcmp(g->modules[i].name, "main") && offset < g->modules[i].size)
+            return __atomic_load_n((uint32_t **)(uintptr_t)(g->modules[i].base + offset), __ATOMIC_ACQUIRE);
+    return NULL;   // not set up yet when the pointer is still zero
+}
+
+static void variable_set(uint64_t offset, uint32_t value) {
+    uint32_t *v = variable(offset);
+    for (int i = 0; v && i < 2; i++)
+        if (__atomic_load_n(&v[i], __ATOMIC_RELAXED) != value) __atomic_store_n(&v[i], value, __ATOMIC_RELAXED);
+}
+
+void game_video_temporal(int on) {
+    uint32_t *aa = variable(AA_METHOD);
+    for (int i = 0; aa && i < 2; i++)   // any other value is a scene's own and stays
+        if (__atomic_load_n(&aa[i], __ATOMIC_RELAXED) == (on ? 1u : 2u)) __atomic_store_n(&aa[i], on ? 2 : 1, __ATOMIC_RELAXED);
+    // the size the settings ask for, not one that follows the console's frame times. Unreal rounds a size up, so the
+    // percentage stays just under: 1280 of 1920 at 2/3, not 1281
+    float pct = on ? (float)(100 * render_share(cfg_value("AOER_TEMPORAL_QUALITY")) - 0.0005) : 100.f;
+    uint32_t bits;
+    memcpy(&bits, &pct, sizeof bits);
+    variable_set(DYNAMIC_RESOLUTION, 0);
+    variable_set(SCREEN_PERCENTAGE, bits);
 }

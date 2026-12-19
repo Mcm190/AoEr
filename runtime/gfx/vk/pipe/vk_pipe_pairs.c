@@ -201,11 +201,14 @@ static PairRec *pairs_read(size_t *n, char *path, size_t cap) {
 // unsigned one at 6 or 7, the skinning indices (87 of the 96 draws a race replay still found libraries missing for,
 // with every pair built, drew such a variant); the 9 were RGBA16I at 0 in the two programs the translator names in
 // int_inputs (sm86/translate/glsl/int_hints.py), taken as signed here.
+// Elliot (Unreal): 16 is the draw's place in the instance-id list of a skeletal mesh, with bone indices at 3 and 14; the
+// other meshes have that place at 13.
 static const GfxShader *vs_int_variant(const GfxShader *vs) {
-    uint32_t read = gfx_shader_inputs(vs, NULL), u = read & 0xc0, si = read & gfx_shader_int_inputs(vs) & ~0xc0u;
+    uint32_t read = gfx_shader_inputs(vs, NULL), mask = read >> 16 & 1 ? 0x14008u : 0x2000u;
+    uint32_t u = read & mask, si = read & gfx_shader_int_inputs(vs) & ~mask;
     if (!u && !si) return NULL;
     GfxShaderAnswers a = {0};
-    for (int l = 0; l < 16; l++)
+    for (int l = 0; l < (int)sizeof a.attr_type; l++)
         a.attr_type[l] = u >> l & 1 ? GFX_TYPE_UINT : si >> l & 1 ? GFX_TYPE_SINT : GFX_TYPE_FLOAT;
     const GfxShader *v = gfx_shader_int_variant(vs, &a);
     return v != vs ? v : NULL;

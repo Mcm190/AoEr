@@ -220,6 +220,9 @@ NVN_API(nvnTextureInitialize) {
             rt_fatal("nvn: packaged texture data without CPU-visible storage");
         memcpy(o->mem, s->pkg_data, (size_t)o->L.size);
         nvn_guest_written((uintptr_t)o->mem, o->L.size);
+    } else if (nvn_tex_starts_empty(&o->d) && o->mem && !nvn_gpu_only((uintptr_t)o->mem)) {
+        memset(o->mem, 0, (size_t)o->L.size);
+        nvn_guest_written((uintptr_t)o->mem, o->L.size);
     }
     o->serial = nvn_new_serial();
     live_put(o);

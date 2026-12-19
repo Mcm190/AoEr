@@ -1,0 +1,21 @@
+#version 450
+// The scene's light (no upper end, before Unreal's tonemapper) into 0..1 for the temporal upscalers, whose shaders here
+// take that range, and their picture back into light (gfx/vk/exec/vk_temporal.c ue_upscale).
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(binding = 3) uniform sampler2D src;
+layout(binding = 1, rgba16f) uniform writeonly image2D dst;
+layout(push_constant) uniform P {
+    vec4 rect;       // the first pixel and size in src
+    vec4 way;        // x: 0 into 0..1, 1 back
+} p;
+
+void main() {
+    ivec2 px = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(px, ivec2(p.rect.zw)))) return;
+    vec4 c = texelFetch(src, px + ivec2(p.rect.xy), 0);
+    c.rgb = max(c.rgb, vec3(0.0));                          // also drops a NaN, which the history would keep for good
+    float m = max(c.r, max(c.g, c.b));
+    if (p.way.x > 0.5) c.rgb /= max(1.0 - m, 1.0 / 1024.0);
+    else c.rgb = isinf(m) ? vec3(1023.0 / 1024.0) : c.rgb / (1.0 + m);
+    imageStore(dst, px, vec4(c.rgb, c.a));
+}

@@ -19,7 +19,7 @@ from pathlib import Path
 
 HEAD = 72  # vs[32] fs[32] has_fs pad
 FIELDS = {"rt": (16, 52), "misc": (52, 64), "blend": (64, 128), "colchm": (128, 136), "ms": (136, 146),
-          "poly": (148, 152), "ds": (152, 160), "vattr": (160, 224), "vstream": (224, 352)}
+          "poly": (148, 152), "ds": (152, 160), "vattr": (160, 240), "vstream": (240, 368)}
 
 
 def records(path: Path) -> list[bytes]:

@@ -131,12 +131,6 @@ static const char *present_note(void) {
     return note;
 }
 
-// The HDR row's note under Auto: whether the window is HDR10 now (gfx_hdr.c follows the display live); NULL under Off.
-static const char *hdr_note(void) {
-    if (!strcmp(cfg_value("AOER_HDR"), "off")) return nullptr;
-    return menu_text(gfx_hdr_active() ? UI_MENU_HDR_ACTIVE : UI_MENU_HDR_INACTIVE);
-}
-
 // ---- the tabs
 
 // The card the game runs on: AOER_GPU_INDEX, else the first dedicated one, as the device pick prefers; 0 without a list
@@ -239,11 +233,11 @@ static bool fsr4_library_missing(void) {
 #endif
 
 static void row_temporal(void) {
-    // the engines this PC can have: DLSS with an NVIDIA card, FSR 4 with AMD's library, and the one picked
+    // the engines this PC can have: FSR 4 with AMD's library, and the one picked. Not DLSS: vk_tmp_engine
     static const char *const all[] = {"off", "fsr3", "fsr4", "dlss"};
     const char *all_names[4] = {menu_text(UI_MENU_PERF_OFF), "AMD FSR 3.1", "AMD FSR 4", "NVIDIA DLSS"};
     const char *now = cfg_value("AOER_TEMPORAL"), *vals[4], *names[4];
-    bool has[4] = {true, true, true, g_gpu_n > 0 && g_gpu_nvidia[gpu_index()]};
+    bool has[4] = {true, true, true, false};
 #ifndef _WIN32
     has[2] = !fsr4_library_missing();
 #endif
@@ -291,10 +285,6 @@ static void tab_graphics(float scale) {
     if (strcmp(cfg_value("AOER_FULLSCREEN"), "1")) row_window_size();
     static const UiTextId present[] = {UI_MENU_PRESENT_MAILBOX, UI_MENU_PRESENT_VSYNC, UI_MENU_PRESENT_IMMEDIATE};
     opt_choice("AOER_VK_PRESENT", UI_MENU_PRESENT, present, 3, UI_MENU_PRESENT_DESC, present_note());
-    static const UiTextId fit[] = {UI_MENU_PICTURE_FIT_KEEP, UI_MENU_PICTURE_FIT_STRETCH};
-    opt_choice("AOER_PICTURE_FIT", UI_MENU_PICTURE_FIT, fit, 2, UI_MENU_PICTURE_FIT_DESC);
-    static const UiTextId hdr[] = {UI_MENU_FPS_AUTO, UI_MENU_PERF_OFF};   // AOER_HDR auto|off, live (gfx_present.c)
-    opt_choice("AOER_HDR", UI_MENU_HDR, hdr, 2, UI_MENU_HDR_DESC, hdr_note());
     row_gpu();
     opt_group(UI_MENU_GROUP_RESOLUTION);
     {
@@ -315,57 +305,11 @@ static void tab_graphics(float scale) {
         opt_choice_list("AOER_ASPECT", UI_MENU_ASPECT, vals, names, 4, UI_MENU_ASPECT_DESC);
     }
     row_temporal();
-    row_render_resolution();
-    {
-        static const char *const pv[] = {"default", "j", "k", "l", "m"};
-        // Default names the model it stands for, so K under DLAA reads as NVIDIA's choice beside L and M (#2): the one
-        // NVIDIA's SDK gives the quality mode, as vk_temporal.c's run_upscaler reports it (Performance M, Ultra
-        // Performance L, the others K)
-        const char *tq = cfg_value("AOER_TEMPORAL_QUALITY");
-        char dflt[64];
-        snprintf(dflt, sizeof dflt, "%s (%c)", menu_text(UI_MENU_DLSS_PRESET_DEFAULT),
-                 !strcmp(tq, "performance") ? 'M' : !strcmp(tq, "ultra") ? 'L' : 'K');
-        const char *pn[5] = {dflt, "J", "K", "L", "M"};
-        if (!strcmp(cfg_value("AOER_TEMPORAL"), "dlss"))
-            opt_choice_list("AOER_DLSS_PRESET", UI_MENU_DLSS_PRESET, pv, pn, 5, UI_MENU_DLSS_PRESET_DESC);
-        static const char *const cv[] = {"off", "on"};   // CAS on the upscaler's picture (vk_temporal.c), live
-        const char *cn[2] = {menu_text(UI_MENU_PERF_OFF), menu_text(UI_MENU_ON)};
-        opt_choice_list("AOER_CAS", UI_MENU_CAS, cv, cn, 2, UI_MENU_CAS_DESC);
-        if (!strcmp(cfg_value("AOER_CAS"), "on"))
-            opt_slider("AOER_CAS_SHARPNESS", UI_MENU_CAS_SHARPNESS, 0, 100, UI_MENU_CAS_SHARPNESS_DESC, 5, "%.0f %%");
-    }
-    static const UiTextId up[] = {UI_MENU_UPSCALER_FSR, UI_MENU_UPSCALER_BILINEAR};
-    opt_choice("AOER_UPSCALER", UI_MENU_UPSCALER, up, 2, UI_MENU_UPSCALER_DESC);
-    if (!strcmp(cfg_value("AOER_UPSCALER"), "fsr"))
-        opt_slider("AOER_SHARPNESS", UI_MENU_SHARPNESS, 0, 100, UI_MENU_SHARPNESS_DESC, 5, "%.0f %%");
-    opt_group(UI_MENU_QUALITY);
-    static const UiTextId quality[] = {UI_MENU_DETAIL_LOW, UI_MENU_DETAIL_MEDIUM, UI_MENU_DETAIL_HIGH, UI_MENU_DETAIL_ULTRA};
-    opt_choice("AOER_QUALITY", UI_MENU_QUALITY, quality, 4, UI_MENU_QUALITY_DESC);
-    {   // a floor on anisotropic filtering (gfx/vk/tex/vk_tex_slots.c make_sampler)
-        static const char *const vals[] = {"game", "2", "4", "8", "16"};
-        const char *names[5] = {menu_text(UI_MENU_ANISO_GAME), "2x", "4x", "8x", "16x"};
-        opt_choice_list("AOER_ANISO", UI_MENU_ANISO, vals, names, 5, UI_MENU_ANISO_DESC);
-    }
-    // the game's post effects, live (core/boot/patches.c, #2)
-    opt_toggle("AOER_MOTION_BLUR", UI_MENU_MOTION_BLUR, UI_MENU_MOTION_BLUR_DESC);
-    opt_toggle("AOER_VIGNETTE", UI_MENU_VIGNETTE, UI_MENU_VIGNETTE_DESC);
-    opt_toggle("AOER_CHROMATIC_ABERRATION", UI_MENU_CHROMATIC, UI_MENU_CHROMATIC_DESC);
-    {   // the share of the console's scenery distances, from the next race (core/boot/patches.c draw_distance, #10)
-        static const char *const vals[] = {"30", "50", "75", "100"};
-        const char *names[4] = {"30 %", "50 %", "75 %", menu_text(UI_MENU_DRAW_DISTANCE_CONSOLE)};
-        opt_choice_list("AOER_DRAW_DISTANCE", UI_MENU_DRAW_DISTANCE, vals, names, 4, UI_MENU_DRAW_DISTANCE_DESC);
+    if (strcmp(cfg_value("AOER_TEMPORAL"), "off")) {   // both belong to the upscaler
+        row_render_resolution();
+        opt_slider("AOER_TEMPORAL_SHARPNESS", UI_MENU_SHARPNESS, 0, 100, UI_MENU_SHARPNESS_DESC, 5, "%.0f %%");
     }
     opt_group(UI_MENU_GROUP_PERFORMANCE);
-    {
-        static const char *const vals[] = {"30", "60", "120"};
-        opt_choice_list("AOER_FPS", UI_MENU_FPS, vals, vals, 3, UI_MENU_FPS_DESC);
-    }
-    {   // frames made between the game's (gfx/vk/device/vk_framegen.c), live
-        static const char *const vals[] = {"off", "auto", "2", "3", "4", "120"};
-        const char *names[6] = {menu_text(UI_MENU_PERF_OFF), menu_text(UI_MENU_FPS_AUTO), "2x", "3x", "4x", "120 fps"};
-        opt_choice_list("AOER_FRAMEGEN", UI_MENU_FRAMEGEN, vals, names, 6, UI_MENU_FRAMEGEN_DESC);
-        if (vk_fg_uneven()) opt_text(UI_MENU_FRAMEGEN_UNEVEN, true);   // a fixed factor that judders on this screen
-    }
     static const UiTextId perf[] = {UI_MENU_PERF_OFF, UI_MENU_PERF_FPS, UI_MENU_PERF_FULL};
     opt_choice("AOER_PERF_OVERLAY", UI_MENU_PERF_OVERLAY, perf, 3, UI_MENU_PERF_OVERLAY_DESC);
     opt_end();

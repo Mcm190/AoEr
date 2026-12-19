@@ -355,19 +355,10 @@ static void mirror_mode(int discrete) {
             rt_log("mem: volatile write-watch regions off (AOER_WW_VOLATILE)");
     }
     const char *sh = cfg_get("AOER_SHADOW");
-#ifdef _WIN32
-    shadow_on = sh && *sh && strcmp(sh, "0");
-#else
-    // On by default on Linux, where importing host memory fails or costs (RADV rejected the pools on an RX 9070 XT,
-    // -14; a Meteor Lake iGPU lost the device without it, #283), except NVIDIA's own driver on a discrete GPU: its
-    // imports hold (#641: 20 min of 3-player split screen, 4 271 pools, 0 failures, driver 595.91) and the shadow's
-    // syncs cost there (#641, RTX 3090, 4 players: 30.7 ms a frame, 23.4-24.9 without, Windows 27-28; #893).
-    int nv_blob = discrete && vk_caps.driver_id == VK_DRIVER_ID_NVIDIA_PROPRIETARY;
-    shadow_on = sh && *sh ? strcmp(sh, "0") != 0 : !nv_blob;
-    if (!shadow_on && !(sh && *sh))
-        rt_log("mem: shadow storage off: NVIDIA's driver on a discrete GPU imports the CPU-visible pools (AOER_SHADOW=1 "
-               "turns it on)");
-#endif
+    // On by default on every system and driver: Unreal frees and makes memory pools all the time, and importing each one
+    // costs more than the copies. The first field at 1440p, RX 9070 XT (19/12/2026): Windows build under Proton 3.8 fps
+    // with imports, over 40 with copies; Linux still loading at 33 s with imports, in the field at 20 s with copies.
+    shadow_on = !(sh && *sh) || strcmp(sh, "0");
     shadow_live = shadow_on;
     if (shadow_on) rt_log("mem: shadow storage: CPU-visible pools are host-visible copies of guest memory, not imports%s",
                           sh && *sh ? " (AOER_SHADOW)" : "");

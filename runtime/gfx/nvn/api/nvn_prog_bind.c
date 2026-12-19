@@ -9,9 +9,11 @@
 //
 // Graphics and compute are apart, as on the console: a dispatch between two draws leaves the graphics programs bound.
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "cfg.h"
 #include "gfx.h"
 #include "host.h"
 #include "nvn_api.h"
@@ -67,6 +69,60 @@ typedef struct Joined {
 static PlatMutex joined_lock = PLAT_MUTEX_INIT;
 static Joined *joined[JOINED_N];
 
+// A capture (AOER_CAPTURE, gfx/cap) holds the recordings' pointers as they are, and these programs are the host's, not
+// the guest's: a run that may capture takes them from a block at a fixed address, saved beside the capture and put back
+// there by the replay. Linux; elsewhere such a capture does not replay.
+#ifdef __linux__
+#include <sys/mman.h>
+#define CAP_AT ((uint8_t *)0x6a0000000000ull)
+#define CAP_BYTES (256ull << 20)
+static uint64_t cap_used;   // joined_lock
+
+static int cap_block(void) {
+    return mmap(CAP_AT, CAP_BYTES, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0) ==
+           (void *)CAP_AT;
+}
+
+int nvn_joined_save(const char *path) {
+    FILE *f = fopen(path, "wb");
+    if (!f) return 0;
+    plat_mutex_lock(&joined_lock);
+    size_t n = fwrite(CAP_AT, 1, cap_used, f);
+    int ok = n == cap_used;
+    plat_mutex_unlock(&joined_lock);
+    return fclose(f) == 0 && ok;
+}
+
+int nvn_joined_load(const char *path) {
+    FILE *f = fopen(path, "rb");
+    if (!f || !cap_block()) return f ? fclose(f), 0 : 0;
+    cap_used = fread(CAP_AT, 1, CAP_BYTES, f);
+    return fclose(f), 1;
+}
+
+static Joined *joined_new(void) {
+    static int on = -1;
+    plat_mutex_lock(&joined_lock);
+    if (on < 0) {
+        const char *e = cfg_get("AOER_CAPTURE");
+        on = e && strcmp(e, "0") && cap_block();
+    }
+    Joined *n = NULL;
+    const uint64_t size = (sizeof(Joined) + 63) & ~63ull;
+    if (on && cap_used + size <= CAP_BYTES) n = (Joined *)(void *)(CAP_AT + cap_used), cap_used += size;
+    plat_mutex_unlock(&joined_lock);
+    return n ? n : calloc(1, sizeof *n);
+}
+static void joined_drop(Joined *n) {
+    if ((uint8_t *)n < CAP_AT || (uint8_t *)n >= CAP_AT + CAP_BYTES) free(n);
+}
+#else
+int nvn_joined_save(const char *path) { return (void)path, 0; }
+int nvn_joined_load(const char *path) { return (void)path, 0; }
+static Joined *joined_new(void) { return calloc(1, sizeof(Joined)); }
+static void joined_drop(Joined *n) { free(n); }
+#endif
+
 static const prog_t *join(const prog_t *const p[STAGES], uint32_t bits) {
     uint64_t key[STAGES] = {0}, h = 0;
     for (int s = 0; s < STAGES; s++) {
@@ -79,7 +135,7 @@ static const prog_t *join(const prog_t *const p[STAGES], uint32_t bits) {
     for (j = *head; j && memcmp(j->key, key, sizeof key); j = j->next) {}
     plat_mutex_unlock_shared(&joined_lock);
     if (j) return &j->prog;
-    Joined *n = calloc(1, sizeof *n);
+    Joined *n = joined_new();
     if (!n) rt_fatal("nvn: out of memory (joined program)");
     memcpy(n->key, key, sizeof key);
     n->prog.magic = NVN_PROG_MAGIC;
@@ -99,7 +155,7 @@ static const prog_t *join(const prog_t *const p[STAGES], uint32_t bits) {
     for (j = *head; j && memcmp(j->key, key, sizeof key); j = j->next) {}
     if (!j) n->next = *head, *head = n, j = n, n = NULL;
     plat_mutex_unlock(&joined_lock);
-    free(n);   // another thread made the same set first
+    joined_drop(n);   // another thread made the same set first
     return &j->prog;
 }
 

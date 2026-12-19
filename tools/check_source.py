@@ -22,6 +22,7 @@ MAGIC = (b"NUP\x01", b"NXAR", b"NSO0", b"NRO0", b"NCA", b"PFS0", b"HFS0", b"META
          b"Yaz0", b"\x28\xb5\x2f\xfd", b"PK\x03\x04", b"7z\xbc\xaf", b"\x1f\x8b")  # fmt: skip
 MARKER = b"RECOMP_" + b"GENERATED_FROM_GAME_CODE"
 KEY = re.compile(rb"^\s*\w*(?:key|kek|master|titlekek)\w*\s*=\s*[0-9a-fA-F]{32,64}\s*$", re.MULTILINE)
+PICTURE = {".png": b"\x89PNG", ".jpg": b"\xff\xd8\xff"}
 LIMIT = 2 << 20
 
 
@@ -37,8 +38,9 @@ def problem(name: str, mode: str, data: bytes) -> str:
         return "outside the project's folders"
     if path.suffix == ".ttf" and path.parts[:3] == ("runtime", "ui", "fonts"):
         return ""
-    if path.suffix == ".png":
-        return "" if path.parts[:2] == ("docs", "images") and data[:4] == b"\x89PNG" else "a picture outside docs/images"
+    if path.suffix in PICTURE:
+        return "" if path.parts[:2] == ("docs", "images") and data.startswith(PICTURE[path.suffix]) else \
+            "a picture outside docs/images"
     if name not in TOP and path.suffix not in TEXT and not re.search(r"LICENSE|COPYING", path.name):
         return "an unknown type of file"
     if data.startswith(MAGIC):

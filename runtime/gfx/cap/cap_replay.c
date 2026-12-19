@@ -148,6 +148,10 @@ int cap_replay_main(int argc, char **argv) {
     CapIn *in = cap_in_open(path);
     if (!in) return fprintf(stderr, "replay: cannot open %s\n", path), 1;
 
+    char side[1024];
+    snprintf(side, sizeof side, "%s/programs.bin", dir);
+    if (!nvn_joined_load(side)) rt_log("cap: no %s: draws with programs bound stage by stage will fail", side);
+
     const GfxBackend *b = &gfx_vulkan_backend;
     CapHdr h;
     CapMeta m;

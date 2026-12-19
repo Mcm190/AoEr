@@ -461,6 +461,9 @@ static void w_present(const tex_t *t, const int crop[4], uint64_t at_ns) {
         if (!--frames_left) {
             uint64_t bytes = cap_out_bytes(out);
             cap_out_close(out);
+            char side[480];
+            snprintf(side, sizeof side, "%s/programs.bin", want_dir);
+            if (!nvn_joined_save(side)) rt_log("cap: %s not written: the capture cannot be replayed", side);
             out = NULL;
             rt_log("cap: capture done at present %llu: %.0f MiB of records", (unsigned long long)presents,
                    (double)bytes / (1 << 20));

@@ -426,7 +426,7 @@ void vk_dump_draw(VkExec *ex, const VkPipeState *s, VkPipeline p, const VkPipeIn
        s->poly.cull, s->poly.front, s->poly.mode, s->poly.offset_en, (double)((const float *)&ex->poly_offset)[0], (double)((const float *)&ex->poly_offset)[1], (int)s->depth_clamp,
        (int)s->ds.st, (unsigned)s->ds.sf_f, (unsigned)s->ds.fail_f, (unsigned)s->ds.zfail_f, (unsigned)s->ds.zpass_f,
        (unsigned)s->ds.sf_b, (unsigned)s->ds.fail_b, (unsigned)s->ds.zfail_b, (unsigned)s->ds.zpass_b);
-    for (int k = 0; k < 16; k++) {   // the vertex input: attributes with a format, their streams and buffers
+    for (int k = 0; k < NVN_VATTRS; k++) {   // the vertex input: attributes with a format, their streams and buffers
         uint32_t w = ex->pipe.vattr[k];
         va_st a;
         memcpy(&a, &w, sizeof a);

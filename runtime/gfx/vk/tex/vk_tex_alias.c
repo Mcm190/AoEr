@@ -109,6 +109,7 @@ Tex *entry_of(const tex_t *t) {
     TexKey k;
     make_key(t, &k);
     Tex *e = nvn_hm_get(&by_key, &k);
+    if (e && e->released && nvn_tex_starts_empty(&t->d)) destroy_idle(e), e = NULL;   // not the last level's cells
     if (!e) {
         if (tex_alias < 0) {
             tex_alias = cfg_bool("AOER_TEX_ALIAS");
@@ -137,8 +138,9 @@ Tex *entry_of(const tex_t *t) {
         if (new_log > 0) {
             new_log--;
             rt_log("vk: new texture %#llx %ux%ux%u fmt %#x target %d levels %u flags %#x frame %llu: replaces %d released, "
-                   "beside %d live", (unsigned long long)k.addr, t->d.width, t->d.height, t->d.depth, t->d.format,
-                   t->d.target, t->d.levels, t->d.flags, (unsigned long long)gfx_frame_next(), replaced, alias);
+                   "beside %d live; mirrored %d, bound to a pool %d", (unsigned long long)k.addr, t->d.width, t->d.height,
+                   t->d.depth, t->d.format, t->d.target, t->d.levels, t->d.flags, (unsigned long long)gfx_frame_next(),
+                   replaced, alias, e->pub.mirrored, e->bound_to != 0);
         }
         if (tex_alias) {
             if (src && alias_copy(e, src)) {

@@ -48,40 +48,6 @@ msgctxt "UI_MENU_TAB_GRAPHICS"
 msgid "Graphics"
 msgstr "ग्राफ़िक्स"
 
-msgctxt "UI_MENU_ANISO"
-msgid "Texture filtering"
-msgstr "टेक्सचर फ़िल्टरिंग"
-
-msgctxt "UI_MENU_ANISO_DESC"
-msgid ""
-"Sharpness of textures seen far away or at a low angle, such as the road ahead. Game uses what "
-"each texture asks for. Impact on frame rate: low."
-msgstr ""
-"दूर या कम कोण से दिखते टेक्सचर की तीक्ष्णता, जैसे सामने की सड़क। गेम हर टेक्सचर की माँग के अनुसार "
-"चलता है। फ़्रेम रेट पर असर: कम।"
-
-msgctxt "UI_MENU_ANISO_GAME"
-msgid "Game"
-msgstr "गेम"
-
-msgctxt "UI_MENU_DETAIL_LOW"
-msgid "Low"
-msgstr "कम"
-
-msgctxt "UI_MENU_DETAIL_MEDIUM"
-msgid "Medium"
-msgstr "मध्यम"
-
-msgctxt "UI_MENU_DETAIL_HIGH"
-msgid "High"
-msgstr "ऊँचा"
-
-#, fuzzy
-#| msgid "Very high"
-msgctxt "UI_MENU_DETAIL_ULTRA"
-msgid "Ultra"
-msgstr "बहुत ऊँचा"
-
 msgctxt "UI_MENU_CONTINUE"
 msgid "Continue"
 msgstr "जारी रखें"
@@ -144,26 +110,6 @@ msgid "Size of the game window when not fullscreen."
 msgstr "फ़ुलस्क्रीन न होने पर गेम विंडो का आकार।"
 
 #, fuzzy
-#| msgid "Quality"
-msgctxt "UI_MENU_QUALITY"
-msgid "Graphics quality"
-msgstr "क्वालिटी"
-
-#, fuzzy
-#| msgid ""
-#| "Sets the rows below at once. Console looks like the Switch 2; Low and Medium are lighter for the "
-#| "graphics card, High and Very high sharper. Changing a row makes it Custom. The internal "
-#| "resolution is what changes the frame rate most."
-msgctxt "UI_MENU_QUALITY_DESC"
-msgid ""
-"Shadows, reflections and effects: the game's own Performance, Balanced, Quality and Ultra Quality "
-"modes, without their limits on resolution and frame rate."
-msgstr ""
-"नीचे की पंक्तियाँ एक साथ सेट करता है। कंसोल Switch 2 जैसा दिखता है; कम और मध्यम ग्राफ़िक्स कार्ड "
-"के लिए हल्के, ऊँचा और बहुत ऊँचा अधिक तेज़ हैं। कोई पंक्ति बदलने पर यह कस्टम हो जाता है। फ़्रेम "
-"रेट को सबसे ज़्यादा इंटरनल रिज़ॉल्यूशन बदलता है।"
-
-#, fuzzy
 #| msgid "Internal resolution"
 msgctxt "UI_MENU_RESOLUTION"
 msgid "Output resolution"
@@ -187,8 +133,8 @@ msgstr "आस्पेक्ट रेशियो"
 
 msgctxt "UI_MENU_ASPECT_DESC"
 msgid ""
-"The shape of the picture. A wider one shows more of the track on both sides; the race display and "
-"the menus keep their place in the middle."
+"The shape of the picture. A wider one shows more of the world on both sides. Videos and the title "
+"screen stay 16:9."
 msgstr ""
 
 msgctxt "UI_MENU_ASPECT_WINDOW"
@@ -266,55 +212,9 @@ msgctxt "UI_PERF_LINE_FPS_FG"
 msgid "%.0f/%.0f fps"
 msgstr "%.0f/%.0f fps"
 
-msgctxt "UI_MENU_FPS"
-msgid "Frame rate"
-msgstr "फ़्रेम रेट"
-
-#, fuzzy
-#| msgid ""
-#| "Frames per second the game aims for. Automatic lowers it from 60 to 30, 20 or 15 when frames take "
-#| "too long, so the race always runs at its real speed. At 20 or 15, Frame generation can show the "
-#| "frames in between. 20 and 15 apply only in races: menus, movies and loading screens go at 30 at "
-#| "most, as on the console."
-msgctxt "UI_MENU_FPS_DESC"
-msgid ""
-"Frames per second. The race runs at its real speed at all of them. 120 also moves the ships 120 "
-"times a second: it needs a fast processor, and a screen of 120 Hz or more to show it."
-msgstr ""
-"गेम जितने फ़्रेम प्रति सेकंड का लक्ष्य रखता है। फ़्रेम में ज़्यादा समय लगे तो स्वचालित इसे 60 से "
-"घटाकर 30, 20 या 15 कर देता है, ताकि रेस हमेशा असली गति से चले। 20 या 15 पर फ़्रेम जनरेशन बीच के "
-"फ़्रेम दिखा सकता है। 20 और 15 केवल रेस में लागू होते हैं: मेन्यू, मूवी और लोडिंग स्क्रीन कंसोल की "
-"तरह अधिकतम 30 पर चलते हैं।"
-
 msgctxt "UI_MENU_FPS_AUTO"
 msgid "Automatic"
 msgstr "स्वचालित"
-
-msgctxt "UI_MENU_LOGIC_HZ"
-msgid "Logic rate"
-msgstr "लॉजिक रेट"
-
-msgctxt "UI_MENU_FRAMEGEN"
-msgid "Frame generation"
-msgstr "फ़्रेम जनरेशन"
-
-msgctxt "UI_MENU_FRAMEGEN_DESC"
-msgid ""
-"Shows frames made between the game's own: 2x turns 30 fps into 60. Automatic makes only as many "
-"as divide your monitor's refresh rate evenly. Adds up to one frame of delay, and fast motion can "
-"smear. Not on the console."
-msgstr ""
-"गेम के अपने फ़्रेम के बीच बनाए फ़्रेम दिखाता है: 2x से 30 fps 60 बन जाता है। स्वचालित सिर्फ़ उतने "
-"बनाता है जो आपके मॉनिटर के रिफ़्रेश रेट को बराबर बाँटें। एक फ़्रेम तक देरी जुड़ती है और तेज़ गति "
-"धुँधली हो सकती है। कंसोल पर नहीं है।"
-
-msgctxt "UI_MENU_FRAMEGEN_UNEVEN"
-msgid ""
-"At the game's frame rate now, this factor does not divide your screen's refresh rate evenly: "
-"motion judders. Automatic avoids it."
-msgstr ""
-"अभी गेम के फ़्रेम रेट पर यह गुणक आपकी स्क्रीन के रिफ़्रेश रेट को बराबर नहीं बाँटता: गति अटकती है। "
-"स्वचालित इससे बचाता है।"
 
 msgctxt "UI_MENU_VRAM_FULL"
 msgid ""
@@ -363,9 +263,8 @@ msgstr ""
 #| "stays sharp."
 msgctxt "UI_MENU_TEMPORAL_DESC"
 msgid ""
-"Rebuilds the picture at the output resolution from several smaller frames, in the place of the "
-"console's own DLSS: AMD FSR 3.1 (any graphics card), AMD FSR 4 (the Radeon cards its library "
-"supports) or NVIDIA DLSS (RTX cards)."
+"Rebuilds the picture at the output resolution from several smaller frames: AMD FSR 3.1 (any "
+"graphics card) or AMD FSR 4 (the Radeon cards its library supports)."
 msgstr ""
 "रेस को कम रिज़ॉल्यूशन पर रेंडर करके कई फ़्रेम से दोबारा बनाता है: NVIDIA DLSS (RTX GPU) या AMD "
 "FSR 3.1 (कोई भी GPU)। गेम की अपनी स्केलिंग से ज़्यादा तेज़ और स्थिर किनारे; HUD तेज़ रहता है।"
@@ -412,99 +311,6 @@ msgctxt "UI_MENU_TQ_NATIVE_AA"
 msgid "Native AA"
 msgstr "नेटिव AA"
 
-msgctxt "UI_MENU_DLSS_PRESET"
-msgid "DLSS model"
-msgstr "DLSS मॉडल"
-
-msgctxt "UI_MENU_DLSS_PRESET_DESC"
-msgid ""
-"NVIDIA's model DLSS uses: the default of the DLSS version next to the game, or presets J, K, L, M."
-msgstr ""
-"DLSS जो NVIDIA मॉडल इस्तेमाल करता है: गेम के पास वाले DLSS संस्करण का डिफ़ॉल्ट, या प्रीसेट J, K, "
-"L, M।"
-
-msgctxt "UI_MENU_DLSS_PRESET_DEFAULT"
-msgid "Default"
-msgstr "डिफ़ॉल्ट"
-
-msgctxt "UI_MENU_CAS"
-msgid "CAS sharpening"
-msgstr "CAS शार्पनिंग"
-
-msgctxt "UI_MENU_CAS_DESC"
-msgid ""
-"AMD's contrast adaptive sharpening of the race after DLSS or FSR 3.1, before the HUD is drawn. "
-"Needs AI upscaling on."
-msgstr ""
-"DLSS या FSR 3.1 के बाद, HUD बनने से पहले, रेस की AMD की कंट्रास्ट अडैप्टिव शार्पनिंग। AI "
-"अपस्केलिंग चालू होनी चाहिए।"
-
-msgctxt "UI_MENU_CAS_SHARPNESS"
-msgid "CAS strength"
-msgstr "CAS की ताकत"
-
-msgctxt "UI_MENU_CAS_SHARPNESS_DESC"
-msgid "How strongly CAS sharpens: 0 is the lightest touch, 100 the strongest."
-msgstr "CAS कितना तेज़ करता है: 0 सबसे हल्का, 100 सबसे तेज़।"
-
-msgctxt "UI_MENU_UPSCALER"
-msgid "Scaling to the window"
-msgstr "विंडो में स्केलिंग"
-
-msgctxt "UI_MENU_UPSCALER_DESC"
-msgid ""
-"How the picture is scaled when the window is larger than the game resolution. FSR keeps edges and "
-"detail sharper than bilinear."
-msgstr ""
-"विंडो गेम रिज़ॉल्यूशन से बड़ी होने पर तस्वीर कैसे स्केल हो। FSR किनारे और डिटेल बाइलीनियर से "
-"ज़्यादा तेज़ रखता है।"
-
-msgctxt "UI_MENU_UPSCALER_FSR"
-msgid "AMD FSR 1"
-msgstr "AMD FSR 1"
-
-msgctxt "UI_MENU_UPSCALER_BILINEAR"
-msgid "Bilinear"
-msgstr "बाइलीनियर"
-
-msgctxt "UI_MENU_PICTURE_FIT"
-msgid "Picture shape"
-msgstr "तस्वीर का आकार"
-
-msgctxt "UI_MENU_PICTURE_FIT_DESC"
-msgid ""
-"When the window's shape differs from the game resolution's (a 16:9 game on the Steam Deck's 16:10 "
-"screen), keep the picture's proportions with black bars, or stretch it over the whole window."
-msgstr ""
-"विंडो का आकार गेम रिज़ॉल्यूशन से अलग हो (Steam Deck की 16:10 स्क्रीन पर 16:9 गेम) तो काली "
-"पट्टियों के साथ अनुपात बनाए रखें, या पूरी विंडो में खींचें।"
-
-msgctxt "UI_MENU_PICTURE_FIT_KEEP"
-msgid "Keep (bars)"
-msgstr "बनाए रखें (पट्टियाँ)"
-
-msgctxt "UI_MENU_PICTURE_FIT_STRETCH"
-msgid "Stretch"
-msgstr "खींचें"
-
-msgctxt "UI_MENU_HDR"
-msgid "HDR"
-msgstr ""
-
-msgctxt "UI_MENU_HDR_DESC"
-msgid ""
-"Auto shows the game in HDR when the display is in HDR (on Windows, Use HDR in the display "
-"settings). Off always shows it in SDR, and the display stays in its own mode."
-msgstr ""
-
-msgctxt "UI_MENU_HDR_ACTIVE"
-msgid "in use: HDR"
-msgstr ""
-
-msgctxt "UI_MENU_HDR_INACTIVE"
-msgid "in use: SDR, the display is not in HDR"
-msgstr ""
-
 msgctxt "UI_MENU_SHARPNESS"
 msgid "FSR sharpness"
 msgstr "FSR शार्पनेस"
@@ -550,37 +356,6 @@ msgid ""
 msgstr ""
 "आवाज़ नहीं। म्यूट टॉगल कुंजी (डिफ़ॉल्ट रूप से \\, कंट्रोल टैब में) इसे कभी भी चालू-बंद करती है।"
 
-msgctxt "UI_MENU_PAD_LAYOUT"
-msgid "Button layout"
-msgstr "बटन लेआउट"
-
-msgctxt "UI_MENU_PAD_LAYOUT_DESC"
-msgid ""
-"Which button is A. Nintendo: the right one, as on a Switch. Xbox: the bottom one, as labelled on "
-"an Xbox controller (cross on a PlayStation controller). Automatic picks Nintendo for controllers "
-"with Nintendo labels and Xbox for the others."
-msgstr ""
-"कौन सा बटन A है। Nintendo: दाहिना, जैसे Switch पर। Xbox: नीचे वाला, जैसे Xbox कंट्रोलर पर लिखा है "
-"(PlayStation कंट्रोलर पर क्रॉस)। स्वचालित Nintendo लेबल वाले कंट्रोलर के लिए Nintendo और बाकियों "
-"के लिए Xbox चुनता है।"
-
-msgctxt "UI_MENU_PAD_LAYOUT_AUTO"
-msgid "Automatic"
-msgstr "स्वचालित"
-
-msgctxt "UI_MENU_PAD_LAYOUT_NINTENDO"
-msgid "Nintendo (A right)"
-msgstr "Nintendo (A दाएँ)"
-
-msgctxt "UI_MENU_PAD_LAYOUT_XBOX"
-msgid "Xbox (A bottom)"
-msgstr "Xbox (A नीचे)"
-
-#. printf format: keep every %... conversion, in the same order.
-msgctxt "UI_MENU_PAD_LAYOUT_IN_USE"
-msgid "in use: %s"
-msgstr "उपयोग में: %s"
-
 msgctxt "UI_MENU_STICK_DEADZONE"
 msgid "Stick dead zone"
 msgstr "स्टिक डेड ज़ोन"
@@ -589,8 +364,7 @@ msgstr "स्टिक डेड ज़ोन"
 #| msgid ""
 #| "How far a stick must tilt before it counts. Raise it if the kart drifts with the stick at rest."
 msgctxt "UI_MENU_STICK_DEADZONE_DESC"
-msgid ""
-"How far a stick must tilt before it counts. Raise it if the ship steers with the stick at rest."
+msgid "How far a stick must tilt before it counts. Raise it if Elliot walks with the stick at rest."
 msgstr "स्टिक को गिने जाने से पहले कितना झुकना होता है। स्टिक छोड़ने पर कार्ट खिसके तो इसे बढ़ाएँ।"
 
 msgctxt "UI_MENU_MENU_SHORTCUT"
@@ -887,89 +661,96 @@ msgctxt "UI_BIND_SHAKE"
 msgid "Shake Controller"
 msgstr "कंट्रोलर हिलाएँ"
 
+#, fuzzy
+#| msgid "Accelerate; confirm in menus."
 msgctxt "UI_BIND_DESC_A"
-msgid "Accelerate; confirm in menus."
+msgid "Act: talk, examine, grab; confirm in menus."
 msgstr "तेज़ करें; मेन्यू में पुष्टि।"
 
 #, fuzzy
 #| msgid "Brake, reverse; back in menus."
 msgctxt "UI_BIND_DESC_B"
-msgid "Back in menus."
+msgid "Jump; back in menus."
 msgstr "ब्रेक, रिवर्स; मेन्यू में वापस।"
 
 #, fuzzy
 #| msgid "Rear view."
 msgctxt "UI_BIND_DESC_X"
-msgid "Switch phase (blue or orange)."
+msgid "Second weapon."
 msgstr "पीछे का दृश्य।"
 
 #, fuzzy
 #| msgid "World map (free roam)."
 msgctxt "UI_BIND_DESC_Y"
-msgid "Not used in a race."
+msgid "First weapon."
 msgstr "वर्ल्ड मैप (फ़्री रोम)।"
 
 #, fuzzy
 #| msgid "No action in the game's control list."
 msgctxt "UI_BIND_DESC_LCLICK"
-msgid "With the right stick click: opens this menu."
+msgid "With the right stick click: opens these options."
 msgstr "गेम की कंट्रोल सूची में कोई क्रिया नहीं।"
 
 #, fuzzy
 #| msgid "No action in the game's control list."
 msgctxt "UI_BIND_DESC_RCLICK"
-msgid "With the left stick click: opens this menu."
+msgid "Fairy messages. With the left stick click: opens these options."
 msgstr "गेम की कंट्रोल सूची में कोई क्रिया नहीं।"
 
 #, fuzzy
 #| msgid "Use an item."
 msgctxt "UI_BIND_DESC_L"
-msgid "Jump."
+msgid "The fairy's action; switches automatic text in conversations."
 msgstr "आइटम इस्तेमाल करें।"
 
 #, fuzzy
 #| msgid "Hop, drift, charge jump, trick."
 msgctxt "UI_BIND_DESC_R"
-msgid "Boost."
+msgid "Guard."
 msgstr "हॉप, ड्रिफ़्ट, चार्ज जंप, ट्रिक।"
 
 #, fuzzy
 #| msgid "Use an item."
 msgctxt "UI_BIND_DESC_ZL"
-msgid "Lean left."
+msgid "Shortcut for the fairy's abilities."
 msgstr "आइटम इस्तेमाल करें।"
 
 #, fuzzy
 #| msgid "Hop, drift, charge jump, trick."
 msgctxt "UI_BIND_DESC_ZR"
-msgid "Lean right."
+msgid "Shortcut for equipment."
 msgstr "हॉप, ड्रिफ़्ट, चार्ज जंप, ट्रिक।"
 
 #, fuzzy
 #| msgid "Pause, settings."
 msgctxt "UI_BIND_DESC_PLUS"
-msgid "Pause."
+msgid "The game's menu."
 msgstr "पॉज़, सेटिंग्स।"
 
 #, fuzzy
 #| msgid "Photo mode."
 msgctxt "UI_BIND_DESC_MINUS"
-msgid "Not used in a race."
+msgid "Map."
 msgstr "फ़ोटो मोड।"
 
 #, fuzzy
 #| msgid "Down rewinds; all four move in menus."
 msgctxt "UI_BIND_DESC_DPAD"
-msgid "Change the view in a race; move in menus."
+msgid "Tells the fairy to circle (up), stay (right), return (down) or come (left); moves in menus."
 msgstr "नीचे रिवाइंड करता है; मेन्यू में चारों चलते हैं।"
 
+#, fuzzy
+#| msgid "Steers like the left stick. The controller's left stick always works too."
 msgctxt "UI_BIND_DESC_MOVE"
-msgid "Steers like the left stick. The controller's left stick always works too."
+msgid "Moves like the left stick. The controller's left stick always works too."
 msgstr "बाएँ स्टिक की तरह मोड़ता है। कंट्रोलर का बायाँ स्टिक भी हमेशा काम करता है।"
 
+#, fuzzy
+#| msgid ""
+#| "Turns the camera like the right stick. The mouse and the controller's right stick always work too."
 msgctxt "UI_BIND_DESC_CAMERA"
 msgid ""
-"Turns the camera like the right stick. The mouse and the controller's right stick always work too."
+"Moves the fairy like the right stick. The mouse and the controller's right stick always work too."
 msgstr "दाएँ स्टिक की तरह कैमरा घुमाता है। माउस और कंट्रोलर का दायाँ स्टिक भी हमेशा काम करते हैं।"
 
 #, fuzzy
@@ -1467,7 +1248,9 @@ msgstr "%s एन्क्रिप्टेड है: गेम का exefs �
 #| "the game is not Mario Kart World 1.0.0, 1.8.0 or 1.9.0 (build id %s): only those versions are "
 #| "supported"
 msgctxt "UI_SETUP_ERR_VERSION"
-msgid "the game is not The Adventures of Elliot version 1.1.0 (build id %s): only that version is supported"
+msgid ""
+"the game is not The Adventures of Elliot version 1.1.0 (build id %s): only that version is "
+"supported"
 msgstr ""
 "यह गेम मारियो कार्ट वर्ल्ड 1.0.0, 1.8.0 या 1.9.0 नहीं है (build id %s): केवल वही संस्करण समर्थित "
 "हैं"
@@ -1638,8 +1421,8 @@ msgstr ""
 
 msgctxt "UI_SETUP_INTRO"
 msgid ""
-"Choose your own legally dumped copy of The Adventures of Elliot and where the game should go. Everything else "
-"it needs is included."
+"Choose your own legally dumped copy of The Adventures of Elliot and where the game should go. "
+"Everything else it needs is included."
 msgstr ""
 
 msgctxt "UI_SETUP_CHOOSE_GAME"
@@ -1712,45 +1495,4 @@ msgstr ""
 #. printf format: keep every %... conversion, in the same order.
 msgctxt "UI_SETUP_ERR_FSR4"
 msgid "the FSR 4 library cannot be used: %s"
-msgstr ""
-
-msgctxt "UI_MENU_MOTION_BLUR"
-msgid "Motion blur"
-msgstr ""
-
-msgctxt "UI_MENU_MOTION_BLUR_DESC"
-msgid "The game's blur of the picture at speed. Off keeps every frame sharp. Applies at once."
-msgstr ""
-
-msgctxt "UI_MENU_VIGNETTE"
-msgid "Vignette"
-msgstr ""
-
-msgctxt "UI_MENU_VIGNETTE_DESC"
-msgid ""
-"The game's darkening of the picture's edges. Off keeps the corners as bright as the middle. "
-"Applies at once."
-msgstr ""
-
-msgctxt "UI_MENU_CHROMATIC"
-msgid "Chromatic aberration"
-msgstr ""
-
-msgctxt "UI_MENU_CHROMATIC_DESC"
-msgid ""
-"The game's colour fringes towards the picture's edges, as from a camera lens. Applies at once."
-msgstr ""
-
-msgctxt "UI_MENU_DRAW_DISTANCE"
-msgid "Draw distance"
-msgstr ""
-
-msgctxt "UI_MENU_DRAW_DISTANCE_DESC"
-msgid ""
-"How far away trees, rocks and other scenery are drawn and keep their detail. Lower is a little "
-"easier on the graphics card, with simpler trees and more pop-in. Applies from the next race."
-msgstr ""
-
-msgctxt "UI_MENU_DRAW_DISTANCE_CONSOLE"
-msgid "Console (100 %)"
 msgstr ""

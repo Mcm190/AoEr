@@ -79,3 +79,6 @@ int cap_request(const char *dir, int frames);   // ctl capture: from the next pr
 int cap_busy(void);                             // a capture is being written or waits to start
 // cap_replay.c: AoEr --replay DIR
 int cap_replay_main(int argc, char **argv);
+// nvn_prog_bind.c: the programs it joined, host memory the recordings point to; 0 on failure
+int nvn_joined_save(const char *path);
+int nvn_joined_load(const char *path);

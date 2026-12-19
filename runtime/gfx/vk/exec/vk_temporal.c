@@ -18,7 +18,7 @@
 // matrices: rows 0-2 view, 3-6 view-projection, 7-10 projection, 11-13 inverse view, 14 near and far, 18 the render
 // size, and rows 21-31 the previous frame's view, view-projection and projection. shaders/temporal/tmp_mv.comp reprojects every
 // depth pixel through prev = VP_prev * inverse(VP_this) (built here in double precision). The camera of the player's
-// kart moves with it: AOER_TEMPORAL_KART (default on) keeps the pixels of the kart (close to the camera, bottom middle)
+// kart moves with it: AOER_TEMPORAL_KART=1 keeps the pixels of the kart (close to the camera, bottom middle)
 // still instead of moving them like the ground.
 //
 // Every DLSS or FFX call records into the replay's command buffer after the recorder thread has made every call queued
@@ -55,11 +55,14 @@
 #include "tmp_cas_spv.h"
 #include "tmp_alpha_spv.h"
 #include "tmp_mv_spv.h"
+#include "tmp_ue_mv_spv.h"
+#include "tmp_ue_tone_spv.h"
 #include "vk.h"
 #include "vk_draw_internal.h"
 #include "vk_exec.h"
 #include "vk_rec.h"
 #include "vk_temporal.h"
+#include "game_video.h"
 #include "vk_seg.h"
 
 // ---------------------------------------------------------------- settings
@@ -71,8 +74,8 @@ static const struct { const char *name; int permille; } qualities[] = {
 
 int vk_tmp_engine(void) {
     const char *v = cfg_value("AOER_TEMPORAL");
-    return !strcmp(v, "dlss")   ? VK_TMP_DLSS
-           : !strcmp(v, "fsr3") ? VK_TMP_FSR3
+    // DLSS does not take Unreal's light yet (ue_upscale), and the menu does not offer it: FSR 3.1 for a setting by hand
+    return !strcmp(v, "dlss") || !strcmp(v, "fsr3") ? VK_TMP_FSR3
            : !strcmp(v, "fsr4") ? VK_TMP_FSR4
                                 : VK_TMP_OFF;
 }
@@ -671,7 +674,8 @@ static void read_cfg(void) {
     // the camera block from each submission's own copy (vk_usnap_peek): a host copy of every uniform snapshot, off in
     // main, so only once an engine runs (it stays on after)
     if (T.engine != VK_TMP_OFF) vk_usnap_host_wanted = 1;
-    T.kart = cfg_bool("AOER_TEMPORAL_KART");
+    const char *kart = cfg_get("AOER_TEMPORAL_KART");   // FAST Fusion's player vehicle; Elliot has none
+    T.kart = kart && *kart == '1';
     const char *d = cfg_get("AOER_TEMPORAL_DEBUG");
     T.debug = !d ? 0 : !strcmp(d, "mv") ? 1 : !strcmp(d, "depth") ? 2 : !strcmp(d, "nojitter") ? 3 : 0;
     const char *js = cfg_get("AOER_TEMPORAL_JSIGN");   // "xy", "-xy", "x-y", "-x-y"
@@ -758,6 +762,7 @@ static void capture_camera(VkExec *ex) {
 }
 
 static int run_upscaler(VkExec *ex, const Img *color, const Img *out, unsigned view, int via_draw);
+static int ue_taa(VkExec *ex, const GfxShader *cs);
 static void trace_hash(const char *what, uint64_t h, const VkExec *ex);
 static unsigned split_views;   // position in the game's sequence of per-view upscales, reset at present
 static int split_target(const Img *in, Img *out);
@@ -883,6 +888,7 @@ static int plain_scale_view(VkExec *ex, const Img *in, const Img *out, unsigned 
 static int plain_scale(VkExec *ex, const Img *in, const Img *out) { return plain_scale_view(ex, in, out, 0); }
 
 int vk_tmp_dispatch(VkExec *ex, const GfxShader *cs) {
+    if (T.engine != VK_TMP_OFF && ue_taa(ex, cs)) return 1;
     if (!T.smaa_out) return 0;
     // the game's upscale: the first dispatch after the SMAA blend that reads the blend's output (tex slot 0) and writes
     // a larger image (img slot 1). Its program changes with the ratio (5d920a71d444c084 at 1.25x, cc1d4db34f244182 at
@@ -967,6 +973,8 @@ static struct {
     Own mvs[3], zs[3];             // the motion vectors and depth of the last three evaluations (frame generation reads
                                   // a frame's after the replay has gone on to the next ones)
     Own split_mv, split_z;        // per-view scratch, not published to the frame-generation thread
+    Own ue_in, ue_out;           // Unreal's light in 0..1 for the upscaler, and its picture back as light
+    VkPipeline ue_mv, ue_tone;
 } R = {.ok = -1};
 
 #define FG_SLOTS 3
@@ -1975,6 +1983,229 @@ int vk_tmp_game_upscale(VkExec *ex, const VkTexImage *color, uint32_t w, uint32_
     return ok;
 }
 
+// ---------------------------------------------------------------- Unreal's temporal anti-aliasing
+// Elliot ships with FXAA and no upscaler. With its console variable for TAA (game_video_temporal) Unreal jitters the
+// camera, writes a velocity texture and adds one compute pass after the scene (and before bloom and the tonemapper),
+// which takes the scene's light, its depth, the velocity and its own history, and writes the picture at the output's
+// size and, in most permutations, a half-size copy for the bloom. FSR takes that pass's place. Everything else it needs
+// is in Unreal's View block, a vec4 per row (read in the title screen and the first field, 19/12/2026).
+#define UE_VIEW_BYTES 0x1810
+enum { UE_VIEW_TO_CLIP = 28, UE_CLIP_TO_PREV = 136, UE_JITTER = 144, UE_RECT_MIN = 148, UE_SIZE = 149 };
+static PlatMutex ue_lock = PLAT_MUTEX_INIT;   // a frame's passes may be recorded on several threads
+
+static const float *ue_view(VkExec *ex) {
+    for (int i = 0; i < 16; i++) {
+        const p_bind_buf *u = &ex->ubo[NVN_STAGE_CS][i];
+        if (u->size != UE_VIEW_BYTES || !u->addr) continue;
+        const uint8_t *b = vk_usnap_peek(u->addr, UE_VIEW_BYTES, 256);
+        return (const float *)(b ? b : (const uint8_t *)(uintptr_t)u->addr);
+    }
+    return NULL;
+}
+
+typedef struct { const VkTexImage *color, *depth, *velocity, *out, *half; int out_id, half_id; } UePass;
+
+static int ue_light(VkFormat f) { return f == VK_FORMAT_B10G11R11_UFLOAT_PACK32 || f == VK_FORMAT_R16G16B16A16_SFLOAT; }
+
+// The pass, known by its shape: it reads the scene's light, a depth and a velocity (the only 16-bit UNORM texture) of
+// one size, and writes light in 8x8 groups over an output no smaller.
+static int ue_pass(VkExec *ex, const GfxShader *cs, UePass *p) {
+    const VkPipeInfo *info = NULL;
+    if (!vk_pipeline_compute(cs, &info) || !info) return 0;
+    uint32_t tex = 0, img = 0;
+    for (uint32_t i = 0; i < info->n_bindings; i++)
+        tex += info->bindings[i].type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+        img += info->bindings[i].type == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+    if (tex < 4 || tex > 12 || img < 1 || img > 4) return 0;
+    *p = (UePass){0};
+    static VkImage last_out;   // the history the pass reads: what it wrote the frame before
+    vk_texture_lock();
+    for (uint32_t i = 0; i < info->n_bindings; i++) {
+        const VkPipeBinding *b = &info->bindings[i];
+        int st = b->type == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+        if (!b->res || (!st && b->type != VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)) continue;
+        uint64_t h = b->res->slot < 0 ? vk_exec_ubo_handle(ex, NVN_STAGE_CS, b->res, 0)
+                     : b->res->slot >= 32 ? 0
+                     : st                  ? ex->img[NVN_STAGE_CS][b->res->slot]
+                                           : ex->tex[NVN_STAGE_CS][b->res->slot];
+        if (!h) continue;
+        view_t v;
+        int hv = 0, id = (int)NVN_HANDLE_TEX(h);
+        const VkTexImage *t = vk_texture_by_id_locked(id, &v, &hv);
+        if (!t || t->view_type != VK_IMAGE_VIEW_TYPE_2D) continue;
+        if (st) {
+            if (!ue_light(t->format)) continue;
+            if (!p->out) p->out = t, p->out_id = id;
+            else if (!p->half) p->half = t, p->half_id = id;
+        } else if (t->aspect & VK_IMAGE_ASPECT_DEPTH_BIT) {
+            if (!p->depth) p->depth = t;
+        } else if (t->format == VK_FORMAT_R16G16B16A16_UNORM) {
+            if (!p->velocity) p->velocity = t;
+        } else if (ue_light(t->format) && !p->color && t->image != last_out && t->width >= 320) {
+            p->color = t;
+        }
+    }
+    int ok = p->color && p->depth && p->velocity && p->out && p->velocity->width == p->depth->width &&
+             p->color->width == p->depth->width && p->color->height == p->depth->height &&
+             p->out->width >= p->color->width / 2 && p->out->image != p->color->image;
+    if (ok && p->half && p->half->width > p->out->width) ok = 0;
+    if (ok) last_out = p->out->image;
+    vk_texture_unlock();
+    return ok;
+}
+
+// The part of its output the pass writes: smaller than the texture where a camera keeps a shape of its own, as Unreal's
+// targets stay as large as the largest picture so far. The pass's own constants have it as two rows one after the
+// other: the size and its inverse, then the first and the last pixel. 0 when they are not there.
+static int ue_out_rect(VkExec *ex, const VkTexImage *out, uint32_t rect[4]) {
+    for (int i = 0; i < 16; i++) {
+        const p_bind_buf *u = &ex->ubo[NVN_STAGE_CS][i];
+        if (!u->addr || u->size < 64 || u->size > 1024) continue;
+        uint32_t bytes = (uint32_t)u->size & ~15u;
+        const uint8_t *b = vk_usnap_peek(u->addr, bytes, 1);
+        float f[256];
+        memcpy(f, b ? b : (const uint8_t *)(uintptr_t)u->addr, bytes);
+        for (uint32_t k = 0; k + 8 <= bytes / 4; k += 4) {
+            const float *a = f + k;
+            const float w = a[0], h = a[1];
+            if (!(w >= 64 && h >= 64 && w <= (float)out->width && h <= (float)out->height)) continue;
+            if (!(fabsf(a[2] * w - 1) < 1e-3f && fabsf(a[3] * h - 1) < 1e-3f)) continue;
+            if (!(a[4] >= 0 && a[5] >= 0 && a[6] - a[4] == w && a[7] - a[5] == h)) continue;
+            if (a[6] > (float)out->width || a[7] > (float)out->height) continue;
+            for (int j = 0; j < 4; j++) rect[j] = (uint32_t)(j < 2 ? a[4 + j] : a[j - 2]);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void ue_blit(VkCommandBuffer cb, VkImage from, uint32_t w, uint32_t h, const VkTexImage *to, uint32_t x, uint32_t y,
+                    uint32_t tw, uint32_t th) {
+    VkImageBlit bl = {{VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {{0, 0, 0}, {(int32_t)w, (int32_t)h, 1}},
+                      {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
+                      {{(int32_t)x, (int32_t)y, 0}, {(int32_t)(x + tw), (int32_t)(y + th), 1}}};
+    vkCmdBlitImage(cb, from, VK_IMAGE_LAYOUT_GENERAL, to->image, VK_IMAGE_LAYOUT_GENERAL, 1, &bl,
+                   w == tw && h == th ? VK_FILTER_NEAREST : VK_FILTER_LINEAR);
+}
+
+static int ue_upscale(VkExec *ex, const UePass *p, const float *view) {
+#define ROW(n) (view + 4 * (n))
+    uint32_t x = (uint32_t)ROW(UE_RECT_MIN)[0], y = (uint32_t)ROW(UE_RECT_MIN)[1];
+    uint32_t w = (uint32_t)ROW(UE_SIZE)[0], h = (uint32_t)ROW(UE_SIZE)[1], to[4];
+    float sx = ROW(UE_VIEW_TO_CLIP)[0], sy = ROW(UE_VIEW_TO_CLIP + 1)[1], znear = ROW(UE_VIEW_TO_CLIP + 3)[2];
+    if (w < 64 || h < 64 || x + w > p->color->width || y + h > p->color->height || !(sx > 0) || !(sy > 0) || !(znear > 0))
+        return 0;
+    if (!ue_out_rect(ex, p->out, to)) {
+        static int told;
+        if (!told++) rt_log("temporal: Unreal's TAA pass without its output's size: left as it is");
+        return 0;
+    }
+    const uint32_t ow = to[2], oh = to[3];
+    if (ow < w || oh < h || !res_init()) return 0;
+    if (!R.ue_mv) {
+        static int tried;
+        if (tried++) return 0;
+        R.ue_mv = tmp_pipeline(tmp_ue_mv_spv, sizeof tmp_ue_mv_spv, "Unreal's motion vectors");
+        R.ue_tone = tmp_pipeline(tmp_ue_tone_spv, sizeof tmp_ue_tone_spv, "the light's range");
+        if (!R.ue_tone) R.ue_mv = VK_NULL_HANDLE;
+        if (!R.ue_mv) return 0;
+    }
+    VkCommandBuffer cb = ex->cb;
+    vk_exec_pass_end(ex);
+    vk_exec_barrier(ex);
+    int rec_saved = rec_suspend();   // as vk_tmp_game_upscale
+    tmp_fence = ex->fence, tmp_cb = cb;
+    use_fence_max(ex->fence);
+    const VkFormat light = VK_FORMAT_R16G16B16A16_SFLOAT;
+    int ok = own_image(&R.ue_in, w, h, light) && own_image(&R.split_mv, w, h, VK_FORMAT_R16G16_SFLOAT) &&
+             own_image(&R.split_z, w, h, VK_FORMAT_R32_SFLOAT) && own_image(&R.outimg, ow, oh, light) &&
+             own_image(&R.ue_out, ow, oh, light);
+    if (ok) {
+        float pc[20];
+        memcpy(pc, ROW(UE_CLIP_TO_PREV), 64);
+        pc[16] = (float)x, pc[17] = (float)y, pc[18] = (float)w, pc[19] = (float)h;
+        VkImageView dv = whole_view(p->depth, VK_IMAGE_ASPECT_DEPTH_BIT), vv = whole_view(p->velocity, VK_IMAGE_ASPECT_COLOR_BIT);
+        VkDescriptorImageInfo ii[4] = {{R.samp, dv, VK_IMAGE_LAYOUT_GENERAL}, {VK_NULL_HANDLE, R.split_mv.view, VK_IMAGE_LAYOUT_GENERAL},
+                                       {VK_NULL_HANDLE, R.split_z.view, VK_IMAGE_LAYOUT_GENERAL}, {R.samp, vv, VK_IMAGE_LAYOUT_GENERAL}};
+        static const uint32_t at[4] = {0, 1, 2, 5};
+        VkWriteDescriptorSet wr[4];
+        for (int i = 0; i < 4; i++)
+            wr[i] = (VkWriteDescriptorSet){.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstBinding = at[i], .descriptorCount = 1,
+                                           .descriptorType = i == 1 || i == 2 ? VK_DESCRIPTOR_TYPE_STORAGE_IMAGE
+                                                                              : VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                                           .pImageInfo = &ii[i]};
+        vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, R.ue_mv);
+        R.push(cb, VK_PIPELINE_BIND_POINT_COMPUTE, R.layout, 0, 4, wr);
+        vkCmdPushConstants(cb, R.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof pc, pc);
+        vkCmdDispatch(cb, (w + 7) / 8, (h + 7) / 8, 1);
+        float in[8] = {(float)x, (float)y, (float)w, (float)h, 0};
+        tmp_pass(cb, R.ue_tone, whole_view(p->color, VK_IMAGE_ASPECT_COLOR_BIT), R.ue_in.view, in, 8, w, h);
+        barrier_all(cb);
+
+        uint64_t now = plat_now_ns();
+        float frame_ms = T.last_eval_ns && now > T.last_eval_ns ? (float)((now - T.last_eval_ns) / 1e6) : 16.7f;
+        static uint32_t last[4];   // another size of picture (a cutscene's shape, a setting): the history is not its own
+        const uint32_t size[4] = {w, h, ow, oh};
+        int reset = T.reset || memcmp(last, size, sizeof last) != 0;
+        memcpy(last, size, sizeof last);
+        if (frame_ms > 250.f) reset = 1, frame_ms = 16.7f;
+        T.last_eval_ns = now;
+        // the jitter as the projection has it: 2 x / w and -2 y / h for x, y in render pixels
+        float jx = ROW(UE_JITTER)[0] * (float)w * 0.5f * T.jsign[0], jy = ROW(UE_JITTER)[1] * (float)h * -0.5f * T.jsign[1];
+        VkTmpRes rc = {R.ue_in.img, light, w, h}, rz = {R.split_z.img, VK_FORMAT_R32_SFLOAT, w, h},
+                 rm = {R.split_mv.img, VK_FORMAT_R16G16_SFLOAT, w, h}, ro = {R.outimg.img, light, ow, oh};
+        const float zfar = znear * 10000.f, fov = 2.f * atanf(1.f / sy);
+        vk_tmp_mv_scale[0] = vk_tmp_mv_scale[1] = 1.f;
+        vk_tmp_ffx_view = 0;
+        ok = 0;
+        if (T.engine == VK_TMP_FSR4) {
+            ok = vk_tmp_fsr4_upscale(cb, &rc, &rz, &rm, &ro, jx, jy, reset, frame_ms, znear, zfar, fov, 0, T.sharp);
+            if (!ok) fsr4_failed();
+        } else if (T.engine == VK_TMP_FSR3) {
+            ok = vk_tmp_ffx_upscale(cb, &rc, &rz, &rm, &ro, jx, jy, reset, frame_ms, znear, zfar, fov, 0, T.sharp);
+            if (!ok && T.fails++ < 4) rt_log("temporal: FSR 3.1 upscale failed");
+        }
+    }
+    if (ok) {
+        VkImage pic = sharpened(cb, ow, oh, light);
+        barrier_all(cb);
+        float back[8] = {0, 0, (float)ow, (float)oh, 1};
+        tmp_pass(cb, R.ue_tone, pic == R.casimg.img ? R.casimg.view : R.outimg.view, R.ue_out.view, back, 8, ow, oh);
+        barrier_all(cb);
+        ue_blit(cb, R.ue_out.img, ow, oh, p->out, to[0], to[1], ow, oh);
+        if (p->half) {
+            uint32_t hx = to[0] / 2, hy = to[1] / 2, hw = (ow + 1) / 2, hh = (oh + 1) / 2;
+            if (hx + hw > p->half->width) hw = p->half->width - hx;
+            if (hy + hh > p->half->height) hh = p->half->height - hy;
+            ue_blit(cb, R.ue_out.img, ow, oh, p->half, hx, hy, hw, hh);
+        }
+        barrier_all(cb);
+        upscale_publish(T.engine, 0, w, h, ow, oh);
+        if (!T.evals) rt_log("temporal: Unreal's TAA pass replaced: %ux%u at %u,%u of %ux%u -> %ux%u%s", w, h, x, y,
+                             (unsigned)p->color->width, (unsigned)p->color->height, ow, oh, p->half ? " and its half size" : "");
+        T.reset = 0, T.done = 1, T.evals++;
+    }
+    rec_resume(rec_saved);
+    vk_exec_draw_forget();
+    ex->dirty = VK_EXEC_DIRTY_ALL;
+    ex->recorded += 4;
+    return ok;
+#undef ROW
+}
+
+static int ue_taa(VkExec *ex, const GfxShader *cs) {
+    const float *view = ue_view(ex);
+    UePass p;
+    if (!view || !ue_pass(ex, cs, &p)) return 0;
+    plat_mutex_lock(&ue_lock);
+    int ok = ue_upscale(ex, &p, view);
+    plat_mutex_unlock(&ue_lock);
+    if (!ok) return 0;   // Unreal's own pass then
+    vk_texture_compute_written(p.out_id);
+    if (p.half) vk_texture_compute_written(p.half_id);
+    return 1;
+}
+
 int vk_tmp_fg_inputs(uint64_t frame, VkTmpFgInputs *out) {   // the present thread
     FgSlot f;
     if (!frame || !fs_read(&FS[frame % FG_SLOTS], &f) || f.frame != frame || !f.mv) return 0;
@@ -1998,7 +2229,7 @@ int vk_tmp_fg_inputs(uint64_t frame, VkTmpFgInputs *out) {   // the present thre
 static void release_images(void) {
     uint64_t f = __atomic_load_n(&T.use_fence, __ATOMIC_ACQUIRE);
     uint64_t bytes = 0;
-    Own *own[] = {&R.outimg, &R.big, &R.prevc, &R.casimg, &HL.snap, &R.split_mv, &R.split_z};
+    Own *own[] = {&R.outimg, &R.big, &R.prevc, &R.casimg, &HL.snap, &R.split_mv, &R.split_z, &R.ue_in, &R.ue_out};
     for (size_t i = 0; i < sizeof own / sizeof *own; i++) bytes += 4ull * own[i]->w * own[i]->h, own_retire(own[i], f, 0);
     for (int i = 0; i < FG_SLOTS; i++) {
         fs_begin(&FS[i]);
@@ -2022,6 +2253,7 @@ static void release_images(void) {
 
 void vk_tmp_present(uint64_t frame) {
     read_cfg();
+    game_video_temporal(T.engine == VK_TMP_FSR3 || T.engine == VK_TMP_FSR4);
     if (T.engine != VK_TMP_OFF || T.done) {
         if (!T.done) T.reset = 1;   // a frame without the upscaler (a menu): the next one starts a new history
         next_jitter(T.jw, F.ow ? F.ow : T.jw);

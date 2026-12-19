@@ -16,6 +16,12 @@ void nvn_sparse_tile_layout(const nvn_texdesc *d, int32_t out[4]);
 /* LINEAR_RENDER_TARGET (0x40) uses pitch storage even without LINEAR (0x10).
    TotK's CPU-loaded water height/mask textures use that flag alone. */
 static inline int nvn_tex_is_linear(const nvn_texdesc *d) { return (d->flags & 0x50) != 0; }
+// Unreal's index of baked light (Volumetric Lightmap indirection: 3D, RGBA8UI, written by compute). The game writes only
+// the cells near a level's geometry and counts on zero in the others; its recycled storage holds old assets, which
+// flooded the fog with coloured light after going through a door (3 to 5 of 9, snow cave).
+static inline int nvn_tex_starts_empty(const nvn_texdesc *d) {
+    return d->target == 2 /* 3D */ && d->format == 0x27 /* RGBA8UI */ && (d->flags & 4 /* image */);
+}
 static inline uint32_t nvn_tex_linear_stride(const nvn_texdesc *d) {
     if (d->stride) return d->stride;
     int bw, bh; int bpb = nvn_fmt_bpb(d->format, &bw, &bh);

@@ -50,8 +50,6 @@ static const CfgRow rows[] = {
     S("VK_PRESENT", "display", "mailbox", "mailbox|fifo|immediate", LIVE),
     S("GPU_INDEX", "display", "", NULL, RESTART),
     S("PERF_OVERLAY", "display", "off", "off|fps|full", LIVE),
-    S("FPS", "display", "60", "60|30|120", RESTART),
-    S("LOGIC_HZ", "display", "60", "60|120|144|240", RESTART),
     S("LOW_LATENCY", "display", "1", "0|1", LIVE),
     // Linux: the "performance" power profile held while the game runs (core/boot/power_hold.c, #1081)
     S("POWER_PROFILE", "display", "1", "0|1", LIVE),
@@ -63,7 +61,7 @@ static const CfgRow rows[] = {
     S("UPSCALER", "display", "bilinear", "fsr|bilinear", LIVE),
     S("SHARPNESS", "display", "80", "0..100", LIVE),
     S("PICTURE_FIT", "display", "keep", "keep|stretch", LIVE),
-    S("HDR", "display", "auto", "auto|off", LIVE),   // auto: HDR when the display is (hdr6c, 12/11/2026)
+    S("HDR", "display", "off", "auto|off", LIVE),   // auto: HDR when the display is; never tried with Elliot, so no menu row
     // RenoDX tone mapping (gfx_shader.c, tools/shaders/renodx.py): the game's own curve by default, as the console
     S("HDR_TONEMAP", "display", "vanilla", "vanilla|psychov", RESTART),
     // the peak and paper white told to the game (gfx_hdr.c), only with HDR_TONEMAP psychov; auto: the system's
@@ -76,15 +74,13 @@ static const CfgRow rows[] = {
     S("DEVICE_PROFILE", "display", "auto", "auto|desktop|deck", RESTART),
     S("RESOLUTION", "display", "auto", "auto|720|900|1080|1440|2160", RESTART),   // the output (core/boot/game_video.c); auto: the screen's
     S("ASPECT", "display", "16:9", "16:9|window|21:9|32:9", RESTART),   // the output's shape (core/boot/game_video.c); window: the window's, never narrower than 16:9
-    S("HUD_POSITION", "display", "16:9", "16:9|edges", RESTART),   // the race HUD in the middle 16:9 or at the screen edges
     // temporal upscaling in the place of the game's own (vk_temporal.c): the engine is live, the quality sets the
-    // game's 3D resolution (romfs_res.c) and applies at the next start
+    // game's 3D resolution (core/boot/game_video.c), live too
     S("TEMPORAL", "display", "fsr3", "off|dlss|fsr3|fsr4", LIVE),
-    S("TEMPORAL_QUALITY", "display", "native", "native|quality|balanced|performance|ultra", RESTART),
+    S("TEMPORAL_QUALITY", "display", "native", "native|quality|balanced|performance|ultra", LIVE),
     S("TEMPORAL_SHARPNESS", "display", "20", "0..100", LIVE),
     S("CAS", "display", "off", "off|on", LIVE),
     S("CAS_SHARPNESS", "display", "50", "0..100", LIVE),
-    S("TEMPORAL_KART", "display", "1", "0|1", LIVE),
     S("DLSS_PRESET", "display", "default", "default|j|k|l|m", LIVE),
     // frame generation's engine: the port's own optical flow, DLSS Frame Generation or FSR 3.1 frame generation
     S("FG_ENGINE", "display", "flow", "flow|dlss|fsr3", LIVE),
@@ -100,18 +96,8 @@ static const CfgRow rows[] = {
     S("LAN", "language", "0", "0|1", RESTART),   // LAN play (sdk/ov/ov_socket.c), off until played between two PCs (#144)
     S("LAN_IP", NULL, "", NULL, RESTART),   // the address LAN play uses; unset: the best interface (ov_lanaddr.c); the Network row (#707)
     // Graphics: the console's look by default
-    S("QUALITY", "graphics", "ultra", "low|medium|high|ultra", RESTART),   // the game's own four graphics modes (core/boot/game_video.c)
     S("ANISO", "graphics", "game", "game|2|4|8|16", RESTART),
     S("TEX_QUALITY", "graphics", "full", "full|half|quarter", RESTART),
-    S("DETAIL_DISTANCE", "graphics", "2", "1|1.5|2|3|4", RESTART),
-    S("SHADOW_SIZE", "graphics", "console", "console|1024|2048|3072|4096", RESTART),
-    // the game's own post effects, each off with a patch set (patches.c kShown, #2): on as the console shows them
-    S("MOTION_BLUR", "graphics", "1", "0|1", RESTART),
-    S("VIGNETTE", "graphics", "1", "0|1", RESTART),
-    S("CHROMATIC_ABERRATION", "graphics", "1", "0|1", RESTART),
-    // the share of the console's distances at which trees, rocks and other scenery change detail and go (patches.c
-    // draw_distance, #10): 100 as the console draws them
-    S("DRAW_DISTANCE", "graphics", "100", "30|50|75|100", RESTART),
     // Sound, Controls, Menu
     S("VOLUME", "audio", "100", "0..100", LIVE),
     S("AUDIO_CHANNELS", "audio", "auto", "auto|2|6", RESTART),
@@ -155,8 +141,6 @@ static const CfgRow rows[] = {
     S("ASTC", "performance", "auto", "auto|gpu|native|cpu", RESTART),
     S("MEMORY", "performance", "auto", "auto|import|mirror|verify", RESTART),
     S("TEX_ALIAS", "performance", "1", "0|1", RESTART),
-    S("ZSTD_NATIVE", NULL, "1", "0|1", RESTART),
-    S("ZSTD_CHECK", NULL, "0", "0|1", RESTART),
     // render fixes
     S("FIX_C0", "performance", "1", "0|1", RESTART),
     S("FIX_ZERO", "performance", "1", "0|1", RESTART),
@@ -360,6 +344,7 @@ static const CfgRow rows[] = {
     K("SHOTS"),
     K("SHOTS_DIR"),
     K("SHOTS_FULL"),
+    K("SKIP_DRAWS"),
     K("SKIP_PROGRAMS"),
     K("SPARSE_IMAGES"),
     K("SPARSE_MIB"),
@@ -374,6 +359,7 @@ static const CfgRow rows[] = {
     K("TEMPORAL_DEBUG"),
     K("TEMPORAL_HDR"),
     K("TEMPORAL_JSIGN"),
+    K("TEMPORAL_KART"),
     K("TEMPORAL_KART_CIRCLE"),
     K("TEMPORAL_KART_DEPTH"),
     K("TEMPORAL_NGX"),

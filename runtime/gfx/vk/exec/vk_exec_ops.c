@@ -20,7 +20,56 @@
 #include "vk_reuse.h"
 #include "platform/platform.h"
 
-static int prepare_draw(VkExec *ex, int prim, int32_t count, int restart) { return prepare_draw_ex(ex, prim, count, restart, 0); }
+// AOER_SKIP_DRAWS=<lo>-<hi>[,...] (diagnosis, for --replay: its draws come in the same order every time): the draws with
+// these numbers, counted from the first of the run, are left out; "log" writes a line for each draw instead.
+static int draw_skipped(VkExec *ex, int prim, int32_t count) {
+    static const char *e;
+    static int on = -1;
+    static volatile int64_t n;
+    if (on < 0) e = cfg_get("AOER_SKIP_DRAWS"), on = e && *e;
+    if (!on) return 0;
+    unsigned long long i = (unsigned long long)plat_inc64(&n) - 1, lo, hi;
+    if (!strncmp(e, "log", 3)) {
+        int has = 0;
+        if (e[3] == ':' && atoi(e + 4) != count) return 0;
+        const GfxShader *vs = shader_for(ex, NVN_STAGE_VS, &has), *fs = shader_for(ex, NVN_STAGE_FS, &has);
+        char k[2][20] = {"-", "-"};
+        for (int s = 0; s < 2; s++)
+            for (int b = 0; b < 8 && (s ? fs : vs); b++) snprintf(k[s] + 2 * b, 3, "%02x", gfx_shader_key(s ? fs : vs)[b]);
+        rt_log("draw %llu present %llu pass %ux%u prim %d count %d base %u vs %s fs %s", i, (unsigned long long)vk_exec_presented,
+               ex->pass_w, ex->pass_h, prim, count, c0_binst, k[0], k[1]);
+        // log:<count>: Unreal's chain from the draw to its object too, as guest memory holds it now ("gpu": a write of the
+        // GPU may be newer): the instance stream's offset, the instance-id list (c3+0x18), the instance scene data (c3+0x28)
+        const p_bind_buf *cb = &ex->ubo[NVN_STAGE_VS][0];
+        if (e[3] == ':' && cb->addr && cb->size >= 0x30)
+            for (int a = 0; a < 16; a++) {
+                const NVNbufferRange *v = &ex->vbuf[a];
+                if (!v->address || v->size < 4 || ex->pipe.vstream[a].divisor != 1) continue;
+                uint32_t off = *(const uint32_t *)(uintptr_t)v->address;
+                const uint32_t *c = (const uint32_t *)(uintptr_t)cb->addr;
+                uint64_t ids = (uint64_t)c[7] << 32 | c[6], inst = (uint64_t)c[11] << 32 | c[10];
+                if (ids >> 32 == 0 || ids >> 40 || inst >> 32 == 0) {   // another shader's layout of c3
+                    rt_log("  stream %d at %#llx = %#x; c3 %08x %08x %08x %08x %08x %08x", a, (unsigned long long)v->address, off,
+                           c[0], c[1], c[2], c[3], c[4], c[5]);
+                    continue;
+                }
+                uint64_t id_at = ids + (uint64_t)(off & 0x7fffffff) * 4;
+                uint32_t id = off >> 31 ? 0xffffffffu : *(const uint32_t *)(uintptr_t)id_at;
+                rt_log("  stream %d at %#llx%s = %#x; ids %#llx size %#x%s id %#x; instances %#llx size %#x%s", a,
+                       (unsigned long long)v->address, vk_mem_gpu_may_write(v->address, 4) ? " gpu" : "", off,
+                       (unsigned long long)ids, c[8], off >> 31 ? "" : vk_mem_gpu_may_write(id_at, 4) ? " gpu" : "", id,
+                       (unsigned long long)inst, c[12], vk_mem_gpu_may_write(inst, 4) ? " gpu" : "");
+            }
+        return 0;
+    }
+    for (const char *p = e; p && *p; p = strchr(p, ',') ? strchr(p, ',') + 1 : NULL)
+        if (sscanf(p, "%llu-%llu", &lo, &hi) == 2 && i >= lo && i <= hi) return 1;
+    return 0;
+}
+
+static int prepare_draw(VkExec *ex, int prim, int32_t count, int restart) {
+    return !draw_skipped(ex, prim, count) && prepare_draw_ex(ex, prim, count, restart, 0);
+}
 
 // A bind op's effect, as vk_exec_op_draw has it (AOER_SEG's hits apply theirs so): 0 when op is not one.
 int vk_exec_seg_bind(VkExec *ex, uint32_t op, const void *payload) {
@@ -282,12 +331,13 @@ static void mark_compute_writes(VkExec *ex, const VkPipeInfo *info) {
     for (uint32_t i = 0; i < info->n_bindings; i++) {
         const VkPipeBinding *bd = &info->bindings[i];
         if (bd->kind != GFX_RES_IMG || bd->type != VK_DESCRIPTOR_TYPE_STORAGE_IMAGE) continue;
-        if (!bd->res || !(bd->res->flags & 4) || bd->res->slot < 0) continue;
+        if (!bd->res || !(bd->res->flags & 4)) continue;
         uint32_t cnt = bd->count ? bd->count : 1;
         for (uint32_t k = 0; k < cnt; k++) {
             int slot = bd->res->slot + (int)k;
-            if (slot < 0 || slot >= 32) continue;
-            uint64_t h = ex->img[NVN_STAGE_CS][slot];
+            uint64_t h = bd->res->slot < 0 ? vk_exec_ubo_handle(ex, NVN_STAGE_CS, bd->res, (int)k)   // Unreal's
+                         : slot < 32       ? ex->img[NVN_STAGE_CS][slot]
+                                           : 0;
             if (!h) continue;
             vk_texture_compute_written((int)(h & 0xfffff));
         }
@@ -556,7 +606,7 @@ int vk_exec_bind_state(VkExec *ex, uint32_t op, const void *payload) {
     }
     case OP_BIND_VATTR: {
         const p_bind_vattr *b = payload;
-        if (b->first < 0 || b->n < 0 || b->first + b->n > 16) break;
+        if (b->first < 0 || b->n < 0 || b->first + b->n > NVN_VATTRS) break;
         memset(ex->pipe.vattr, 0, sizeof ex->pipe.vattr);   // MNG: the new list replaces the old one
         memcpy(&ex->pipe.vattr[b->first], b->st, sizeof(uint32_t) * (size_t)b->n);
         break;

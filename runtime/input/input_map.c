@@ -14,15 +14,19 @@
 #define DIAGONAL 23170   // STICK_MAX / sqrt(2)
 #define MOUSE_FULL_CPS 3000.0
 
+// The keys of the game's own PC release (its KeyConfigKM table), by what each does here: Y and X the two weapons, A to
+// act, B to jump, R to guard, L, ZL, the D-pad and the right stick for the fairy, ZR the equipment shortcut, - the map.
+// Escape opens this port's options, so + (the game's menu) is M; the arrows are the D-pad, which moves in menus.
 #define DEFAULT_KEYS \
     {KEY_W, B_SL_UP}, {KEY_A, B_SL_LEFT}, {KEY_S, B_SL_DOWN}, {KEY_D, B_SL_RIGHT},                  /* move */ \
-    {KEY_UP, B_SR_UP}, {KEY_LEFT, B_SR_LEFT}, {KEY_DOWN, B_SR_DOWN}, {KEY_RIGHT, B_SR_RIGHT},       /* camera, second source */ \
-    {KEY_MOUSE_L, B_Y}, {KEY_MOUSE_R, B_ZL}, {KEY_Z, B_ZL}, {KEY_F, B_ZR}, {KEY_X, B_ZR}, \
-    {KEY_SPACE, B_A}, {KEY_ENTER, B_A}, {KEY_E, B_A}, {KEY_LSHIFT, B_B}, {KEY_BACKSPACE, B_B}, {KEY_V, B_X},  /* A accelerates */ \
-    {KEY_Q, B_L}, {KEY_R, B_R}, \
-    {KEY_LCTRL, B_STICK_L}, {KEY_C, B_STICK_R}, \
-    {KEY_1, B_LEFT}, {KEY_2, B_UP}, {KEY_3, B_RIGHT}, {KEY_4, B_DOWN}, \
-    {KEY_TAB, B_PLUS}, {KEY_M, B_MINUS}, {KEY_BACKSLASH, B_MUTE}
+    {KEY_I, B_SR_UP}, {KEY_J, B_SR_LEFT}, {KEY_K, B_SR_DOWN}, {KEY_L, B_SR_RIGHT},                  /* the fairy, as the mouse */ \
+    {KEY_MOUSE_L, B_Y}, {KEY_O, B_Y}, {KEY_MOUSE_R, B_X}, {KEY_P, B_X},                             /* weapons */ \
+    {KEY_F, B_A}, {KEY_ENTER, B_A}, {KEY_SPACE, B_B}, {KEY_BACKSPACE, B_B}, {KEY_LSHIFT, B_R}, \
+    {KEY_R, B_L}, {KEY_Q, B_ZL}, {KEY_E, B_ZR}, \
+    {KEY_1, B_UP}, {KEY_2, B_RIGHT}, {KEY_3, B_DOWN}, {KEY_4, B_LEFT},                              /* fairy: around, stay, return, come */ \
+    {KEY_UP, B_UP}, {KEY_RIGHT, B_RIGHT}, {KEY_DOWN, B_DOWN}, {KEY_LEFT, B_LEFT}, \
+    {KEY_LCTRL, B_STICK_L}, {KEY_Z, B_STICK_R}, {KEY_C, B_STICK_R}, \
+    {KEY_M, B_PLUS}, {KEY_TAB, B_MINUS}, {KEY_BACKSLASH, B_MUTE}
 
 // By position: south is Switch B, east A, west Y, north X (Nintendo layout); the Xbox layout swaps A with B and X with Y
 // (south A, as the Xbox labels; cross A on a PlayStation pad). The triggers are ZL and ZR.
@@ -33,7 +37,7 @@
     {PAD_ZR, B_ZR}
 #define NINTENDO_PADS DEFAULT_PADS(B_B, B_A, B_Y, B_X)
 #define XBOX_PADS DEFAULT_PADS(B_A, B_B, B_X, B_Y)
-enum { DEFAULT_KEY_COUNT = 30, DEFAULT_PAD_COUNT = 16 };
+enum { DEFAULT_KEY_COUNT = 34, DEFAULT_PAD_COUNT = 16 };
 _Static_assert(sizeof (Binding[]){DEFAULT_KEYS} / sizeof (Binding) == DEFAULT_KEY_COUNT, "DEFAULT_KEY_COUNT");
 
 static const InputMap defaults = {{DEFAULT_KEYS}, DEFAULT_KEY_COUNT, {{NINTENDO_PADS}, {XBOX_PADS}},

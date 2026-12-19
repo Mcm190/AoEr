@@ -26,17 +26,13 @@ typedef enum {
     UI_MENU_WINDOW_SIZE, UI_MENU_WINDOW_SIZE_DESC,
     UI_MENU_RESOLUTION, UI_MENU_RESOLUTION_DESC,
     UI_MENU_ASPECT, UI_MENU_ASPECT_DESC, UI_MENU_ASPECT_WINDOW,
-    UI_MENU_QUALITY, UI_MENU_QUALITY_DESC,
     UI_MENU_PRESENT, UI_MENU_PRESENT_DESC, UI_MENU_PRESENT_MAILBOX, UI_MENU_PRESENT_VSYNC, UI_MENU_PRESENT_IMMEDIATE,
     UI_MENU_PRESENT_IN_USE,   // "in use: %s" under the value when the swapchain got another mode than the setting
     UI_MENU_GPU, UI_MENU_GPU_DESC, UI_MENU_GPU_AUTO,
     UI_MENU_PERF_OVERLAY, UI_MENU_PERF_OVERLAY_DESC, UI_MENU_PERF_OFF, UI_MENU_PERF_FPS, UI_MENU_PERF_FULL,
     UI_PERF_LINE_FPS,
     UI_PERF_LINE_FPS_FG,   // the same with frame generation on: game frames / frames shown
-    UI_MENU_FPS, UI_MENU_FPS_DESC, UI_MENU_FPS_AUTO,
-    UI_MENU_LOGIC_HZ,   // values: 60 Hz..240 Hz
-    UI_MENU_FRAMEGEN, UI_MENU_FRAMEGEN_DESC,   // values: UI_MENU_PERF_OFF, UI_MENU_FPS_AUTO, 2x..4x
-    UI_MENU_FRAMEGEN_UNEVEN,
+    UI_MENU_FPS_AUTO,
     UI_MENU_TEMPORAL, UI_MENU_TEMPORAL_DESC,     // values: off (the game's own), DLSS, FSR 3.1, FSR 4
     UI_MENU_NOT_AVAILABLE,                       // note under the upscaler, frame generation engine, Reflex and Anti-Lag rows
     UI_MENU_VRAM_FULL,                           // note under the internal resolution: the GPU's memory is full
@@ -47,20 +43,10 @@ typedef enum {
     UI_MENU_TEMPORAL_QUALITY, UI_MENU_TEMPORAL_QUALITY_DESC,
     UI_MENU_TQ_NATIVE, UI_MENU_TQ_QUALITY, UI_MENU_TQ_BALANCED, UI_MENU_TQ_PERFORMANCE, UI_MENU_TQ_ULTRA,
     UI_MENU_TQ_NATIVE_AA,                        // the 100 % entry with FSR 3.1 or FSR 4 picked: AMD's name for it
-    UI_MENU_DLSS_PRESET, UI_MENU_DLSS_PRESET_DESC, UI_MENU_DLSS_PRESET_DEFAULT,
-    UI_MENU_CAS, UI_MENU_CAS_DESC,               // values: off, on
-    UI_MENU_CAS_SHARPNESS, UI_MENU_CAS_SHARPNESS_DESC,
-    UI_MENU_UPSCALER, UI_MENU_UPSCALER_DESC, UI_MENU_UPSCALER_FSR, UI_MENU_UPSCALER_BILINEAR,
-    UI_MENU_PICTURE_FIT, UI_MENU_PICTURE_FIT_DESC, UI_MENU_PICTURE_FIT_KEEP, UI_MENU_PICTURE_FIT_STRETCH,
-    UI_MENU_HDR, UI_MENU_HDR_DESC,               // values: UI_MENU_FPS_AUTO, UI_MENU_PERF_OFF (AOER_HDR auto|off)
-    UI_MENU_HDR_ACTIVE, UI_MENU_HDR_INACTIVE,    // the note under Auto: the window is HDR10 now, or SDR
     UI_MENU_SHARPNESS, UI_MENU_SHARPNESS_DESC,
     UI_MENU_GROUP_RESOLUTION, UI_MENU_GROUP_PERFORMANCE,   // the Graphics tab's group headings
 
     // Graphics
-    UI_MENU_ANISO, UI_MENU_ANISO_DESC, UI_MENU_ANISO_GAME,
-    UI_MENU_DETAIL_LOW, UI_MENU_DETAIL_MEDIUM,
-    UI_MENU_DETAIL_HIGH, UI_MENU_DETAIL_ULTRA,
 
     // Hacks
 
@@ -71,8 +57,6 @@ typedef enum {
     UI_MENU_BACKGROUND_MUTE, UI_MENU_BACKGROUND_MUTE_DESC, UI_MENU_MUTE, UI_MENU_MUTE_DESC,
 
     // Controls
-    UI_MENU_PAD_LAYOUT, UI_MENU_PAD_LAYOUT_DESC, UI_MENU_PAD_LAYOUT_AUTO, UI_MENU_PAD_LAYOUT_NINTENDO,
-    UI_MENU_PAD_LAYOUT_XBOX, UI_MENU_PAD_LAYOUT_IN_USE,
     UI_MENU_STICK_DEADZONE, UI_MENU_STICK_DEADZONE_DESC,
     UI_MENU_MENU_SHORTCUT, UI_MENU_MENU_SHORTCUT_DESC, UI_MENU_SHORTCUT_STICKS, UI_MENU_SHORTCUT_MINUS_PLUS, UI_MENU_SHORTCUT_GUIDE,
     UI_MENU_SHORTCUT_STEAM_NOTE, UI_MENU_MENU_TOUCHPAD, UI_MENU_MENU_TOUCHPAD_DESC,
@@ -237,13 +221,7 @@ typedef enum {
     // in the game folder already, its button that takes the choice back, MISSING "... %s" (the folder picked), and the
     // setup's error when the library is not one (ERR_FSR4 "... %s": the path; tools/prepare/prepare.py find_fsr4)
     UI_SETUP_FSR4, UI_SETUP_FSR4_NONE, UI_SETUP_FSR4_KEPT, UI_SETUP_FSR4_CLEAR, UI_SETUP_FSR4_MISSING, UI_SETUP_ERR_FSR4,
-    // the Graphics tab's rows for the game's post effects (settings_tabs.cpp tab_graphics, core/boot/patches.c)
-    UI_MENU_MOTION_BLUR, UI_MENU_MOTION_BLUR_DESC, UI_MENU_VIGNETTE, UI_MENU_VIGNETTE_DESC, UI_MENU_CHROMATIC,
-    UI_MENU_CHROMATIC_DESC,
-    // the Graphics tab's Draw distance row (settings_tabs.cpp tab_graphics, core/boot/patches.c draw_distance, #10) and
-    // the name of its 100 %
-    UI_MENU_DRAW_DISTANCE, UI_MENU_DRAW_DISTANCE_DESC, UI_MENU_DRAW_DISTANCE_CONSOLE,
-    UI_MENU_LAST_ID = UI_MENU_DRAW_DISTANCE_CONSOLE,
+    UI_MENU_LAST_ID = UI_SETUP_ERR_FSR4,
     UI_TEXT_COUNT
 } UiTextId;
 
