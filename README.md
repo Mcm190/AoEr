@@ -13,7 +13,7 @@
 **AoEr** turns your own copy of **The Adventures of Elliot: The Millennium Tales** (Nintendo Switch 2) into a native
 x86-64 PC program. The game's ARM64 code becomes C and then PC machine code, its shaders become SPIR-V, both ahead of
 time, and a PC runtime stands in for the console. It is built on [FZFr](https://github.com/Mcm190/FZFr).
-
+ 
 > [!IMPORTANT]
 > **You need your own legally dumped copy of the game.** Nothing from the game is in this repository or in the
 > downloads: no code, no art, no music, no keys. AoEr does not download or decrypt games.
