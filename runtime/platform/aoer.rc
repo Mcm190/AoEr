@@ -1,0 +1,5 @@
+/* The application manifest of AoEr.exe (aoer.manifest): UTF-8 process code page, and its icon (aoer.ico, drawn by
+   tools/build/icon.py into the object directory: FZF in slanted bars, our own, no art of the game). tools/build/build.py
+   --target windows compiles it with the runtime objects (as totk-pc-recomp totk.rc). */
+1 ICON "aoer.ico"
+1 24 "aoer.manifest"

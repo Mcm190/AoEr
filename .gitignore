@@ -1,0 +1,66 @@
+# What the tools write: it holds the player's game
+/build/
+/local/
+/dist/
+/game/
+/user/
+.venv/
+__pycache__/
+.ruff_cache/
+
+# Game files and anything made from them, wherever they are
+*.nup
+*.nx
+*.nsp
+*.nso
+*.nca
+*.nro
+*.npdm
+*.nacp
+*.xci
+*.tik
+*.cert
+*.keys
+*.pfs0
+*.romfs
+*.shdr
+*.w3d
+*.spv
+exefs/
+/romfs/
+keys/
+firmware/
+
+# Built programs, archives, logs and pictures
+*.so
+*.dll
+*.exe
+*.AppImage
+*.o
+*.a
+*.pdb
+*.dmp
+*.zip
+*.7z
+*.tar*
+*.log
+*.tmp
+*.ini
+*.png
+*.jpg
+*.webp
+*.mp4
+# reviewed screenshots for the README
+!/docs/images/*.png
+
+# Unreal archives and intermediate NVN program data
+*.pak
+*.utoc
+*.ucas
+*.code
+*.ctl
+*.c1
+*.gsph
+*.res.json
+*.done
+*.pack
