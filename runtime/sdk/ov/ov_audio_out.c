@@ -47,7 +47,7 @@ static void SDLCALL pulled(void *arg, SDL_AudioStream *stream, int additional, i
 
 static void note_append(const Pcm *p, const Buffer *b) {
     if (dump) fwrite(b->data, 1, b->bytes, dump);
-    if (!cfg_bool("AOER_AUDIO_STATS")) return;
+    if (!cfg_get("AOER_AUDIO_STATS")) return;
     int n = (int)b->bytes;
     if (!st.min_buf || n < st.min_buf) st.min_buf = n;
     if (n > st.max_buf) st.max_buf = n;
@@ -121,7 +121,7 @@ static void open_output(Cpu *c, int with_event) {
     p->period = per * frame;
     p->cushion = (per + (int)out->rate / 100) * frame;   // a pull and 10 ms for a late game thread
     p->clock = plat_now_ns();
-    if (p->stream && cfg_bool("AOER_AUDIO_STATS")) SDL_SetAudioStreamGetCallback(p->stream, pulled, NULL);
+    if (p->stream && cfg_get("AOER_AUDIO_STATS")) SDL_SetAudioStreamGetCallback(p->stream, pulled, NULL);
     if (!dump && cfg_get("AOER_AUDIO_DUMP")) dump = fopen(cfg_get("AOER_AUDIO_DUMP"), "wb");
     p->worker = plat_thread_new(monitor, p, "AudioOut");
     if (!p->worker) {
