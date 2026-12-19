@@ -167,7 +167,7 @@ static PlatMutex pending_lock = PLAT_MUTEX_INIT;   // also the report groups
 // a precise query around every pass of the frame for that one draw and kept every submission out of AOER_REPLAY_PAR.
 // So a report opens a pair, the report to the next counter record closes it, and only the draws between are counted:
 // a report's own value leaves out what was drawn before the pair, the difference is exact. A game that reports again
-// without closing the pair goes back to counting every draw. AOER_OQ_PAIR (default 1; "ab"): 0 counts as above.
+// without closing the pair goes back to counting every draw. AOER_OQ_PAIR (default 0; "ab"): 0 counts as above.
 #define OQ_N 4096
 #define LOG_ONCE(...) do { static volatile char once_; if (!__atomic_exchange_n(&once_, 1, __ATOMIC_RELAXED)) rt_log(__VA_ARGS__); } while (0)
 static VkQueryPool oq_pool;
@@ -265,7 +265,9 @@ static int oq_pair;   // this submission's mode: the planner's scan, its walk an
 
 void vk_exec_oq_submit(void) {
     static int mode = -1;
-    if (mode < 0) mode = rt_knob("OQ_PAIR", "1");
+    // Off here: Unreal resets the counter, draws an object's box and reports once. Counting only between two reports gave
+    // 0 for all 676 boxes of Elliot's first field, and it left out every tree, fence and wall (19/12/2026).
+    if (mode < 0) mode = rt_knob("OQ_PAIR", "0");
     oq_pair = RT_KNOB_ON(mode);
 }
 
