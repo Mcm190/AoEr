@@ -1,0 +1,117 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "The Adventures of Elliot (AoEr)",
+  "repo": "Mcm190/AoEr",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your decrypted The Adventures of Elliot 1.1.0 (.nup, or a folder with exefs and romfs)",
+      "help": "Version 1.1.0 (title ID 0400B6302227E000).",
+      "formats": [{ "type": "file", "extensions": ["nup"] }, { "type": "folder" }],
+      "check": { "nup_build_id": "31f9455b517fe836", "ids": ["0400B6302227E"] }
+    }
+  ],
+  "start": {
+    "program": ["AoEr-Setup-x86_64.AppImage"]
+  },
+  "prepare": {
+    "program": ["AoEr-Setup-x86_64.AppImage"],
+    "args": ["--recomplauncher", "--game", "{data}", "--source={input:game}"],
+    "label": "Build the game from your copy",
+    "done": ["{data}/setup-ready", "{data}/aoergame.so", "{data}/aoergame.id", "{data}/exefs/main", "{data}/romfs",
+             "{data}/spirv/shaders.pack"],
+    "keeps_copy": true
+  },
+  "config": [
+    { "id": "main", "format": "ini", "file": [{ "path": "{data}/aoer.ini" }] }
+  ],
+  "saves": ["{data}/profile"],
+  "folders": {
+    "game": [{ "path": "{data}/romfs" }],
+    "logs": [{ "path": "{data}/logs" }]
+  },
+  "settings": [
+    {
+      "id": "fullscreen",
+      "label": "Window mode",
+      "choices": [
+        { "label": "Windowed", "set": { "display/fullscreen": "0" } },
+        { "label": "Fullscreen", "set": { "display/fullscreen": "1" } }
+      ],
+      "defaults": { "display/fullscreen": "0" }
+    },
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "help": "Automatic follows your screen.",
+      "choices": [
+        { "label": "Automatic", "set": { "display/resolution": "auto" } },
+        { "label": "720p", "set": { "display/resolution": "720" } },
+        { "label": "900p", "set": { "display/resolution": "900" } },
+        { "label": "1080p", "set": { "display/resolution": "1080" } },
+        { "label": "1440p", "set": { "display/resolution": "1440" } },
+        { "label": "4K", "set": { "display/resolution": "2160" } }
+      ],
+      "defaults": { "display/resolution": "auto" }
+    },
+    {
+      "id": "aspect",
+      "label": "Aspect ratio",
+      "help": "Wider than 16:9 shows more of the world on both sides.",
+      "choices": [
+        { "label": "16:9", "set": { "display/aspect": "16:9" } },
+        { "label": "Same as window", "set": { "display/aspect": "window" } },
+        { "label": "21:9", "set": { "display/aspect": "21:9" } },
+        { "label": "32:9", "set": { "display/aspect": "32:9" } }
+      ],
+      "defaults": { "display/aspect": "16:9" }
+    },
+    {
+      "id": "present",
+      "label": "VSync",
+      "help": "Mailbox has low latency without tearing. Immediate may tear.",
+      "choices": [
+        { "label": "Mailbox", "set": { "display/vk_present": "mailbox" } },
+        { "label": "VSync", "set": { "display/vk_present": "fifo" } },
+        { "label": "Immediate", "set": { "display/vk_present": "immediate" } }
+      ],
+      "defaults": { "display/vk_present": "mailbox" }
+    },
+    {
+      "id": "temporal",
+      "label": "Upscaler",
+      "help": "FSR 3.1 works on every graphics card. DLSS needs an NVIDIA RTX card.",
+      "choices": [
+        { "label": "Off", "set": { "display/temporal": "off" } },
+        { "label": "AMD FSR 3.1", "set": { "display/temporal": "fsr3" } },
+        { "label": "NVIDIA DLSS", "set": { "display/temporal": "dlss" } }
+      ],
+      "defaults": { "display/temporal": "fsr3" }
+    },
+    {
+      "id": "temporal_quality",
+      "label": "Render resolution",
+      "help": "Lower modes are faster and softer.",
+      "choices": [
+        { "label": "Native", "set": { "display/temporal_quality": "native" } },
+        { "label": "Quality", "set": { "display/temporal_quality": "quality" } },
+        { "label": "Balanced", "set": { "display/temporal_quality": "balanced" } },
+        { "label": "Performance", "set": { "display/temporal_quality": "performance" } },
+        { "label": "Ultra Performance", "set": { "display/temporal_quality": "ultra" } }
+      ],
+      "defaults": { "display/temporal_quality": "native" }
+    },
+    {
+      "id": "aniso",
+      "label": "Anisotropic filtering",
+      "choices": [
+        { "label": "Game default", "set": { "graphics/aniso": "game" } },
+        { "label": "4x", "set": { "graphics/aniso": "4" } },
+        { "label": "8x", "set": { "graphics/aniso": "8" } },
+        { "label": "16x", "set": { "graphics/aniso": "16" } }
+      ],
+      "defaults": { "graphics/aniso": "game" }
+    }
+  ]
+}

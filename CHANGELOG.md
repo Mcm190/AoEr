@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1
+
+- **RecompLauncher Easy Setup**: the Linux AppImage now carries `recomplauncher.json`, with headless setup
+  (`--recomplauncher`), `RECOMPLAUNCHER_DATA` support, and in-place updates from the copy kept in the launcher's
+  `recompdata` folder.
+- **Recomp Achievements (44/44 Steam parity)**: bridges the game's built-in Unreal Engine 5 achievement subsystem
+  directly to RecompLauncher's Recomp Achievements SDK (`rl_achievements`), unlocking all 44 achievements matching the
+  Steam release and persisting unlocked events in `profile/achievements.json`.
+
 ## 1.0.0
 
 **The first release: The Adventures of Elliot: The Millennium Tales as a native PC program, for Windows and Linux.**

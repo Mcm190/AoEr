@@ -1,0 +1,369 @@
+{
+  "format": 1,
+  "game": "aoer",
+  "source": "events",
+  "console": "switch2",
+  "versions": ">=1.0.1",
+  "achievements": [
+    {
+      "id": 1,
+      "title": "A Millennial Adventure",
+      "description": "Unlocked every achievement.",
+      "points": 50,
+      "icon": "crown:gold",
+      "event": "ach_all_achieved"
+    },
+    {
+      "id": 2,
+      "title": "At the Thousand-Year Journey's End",
+      "description": "Reached the true ending.",
+      "points": 50,
+      "type": "win",
+      "icon": "trophy:gold",
+      "event": "ach_ending_3"
+    },
+    {
+      "id": 3,
+      "title": "The Peace in Which We Walk",
+      "description": "Reached the standard ending.",
+      "points": 25,
+      "type": "win",
+      "icon": "trophy:blue",
+      "event": "ach_ending_2"
+    },
+    {
+      "id": 4,
+      "title": "As Long as Any Hope Remains",
+      "description": "Reached the bad ending.",
+      "points": 25,
+      "type": "win",
+      "icon": "moon:purple",
+      "event": "ach_ending_1"
+    },
+    {
+      "id": 5,
+      "title": "The Strange Doorway",
+      "description": "Discovered the strange doorway in the unexplored ruins.",
+      "points": 5,
+      "type": "progression",
+      "icon": "key:cyan",
+      "event": "ach_event_scene_1"
+    },
+    {
+      "id": 6,
+      "title": "A Devastated World",
+      "description": "Stepped into the Age of Reconstruction.",
+      "points": 10,
+      "type": "progression",
+      "icon": "compass:orange",
+      "event": "ach_event_scene_2"
+    },
+    {
+      "id": 7,
+      "title": "A Prosperous Nation",
+      "description": "Stepped into the Age of Magic.",
+      "points": 10,
+      "type": "progression",
+      "icon": "castle:blue",
+      "event": "ach_event_scene_3"
+    },
+    {
+      "id": 8,
+      "title": "A Shield Restored",
+      "description": "Restored the barrier protecting Huther.",
+      "points": 10,
+      "type": "progression",
+      "icon": "shield:cyan",
+      "event": "ach_event_scene_4"
+    },
+    {
+      "id": 9,
+      "title": "Where Wisdom Will Bud",
+      "description": "Reached the Age of Beginnings.",
+      "points": 10,
+      "type": "progression",
+      "icon": "leaf:green",
+      "event": "ach_event_scene_5"
+    },
+    {
+      "id": 10,
+      "title": "Inheritor of Nomutota",
+      "description": "Acquired the mystic seal.",
+      "points": 25,
+      "icon": "magic:purple",
+      "event": "ach_event_scene_6"
+    },
+    {
+      "id": 11,
+      "title": "Problem Solver",
+      "description": "Completed a side quest for the first time.",
+      "points": 5,
+      "icon": "flag:green",
+      "event": "ach_quest_cleared_1"
+    },
+    {
+      "id": 12,
+      "title": "Leave It to Me",
+      "description": "Completed 15 side quests.",
+      "points": 10,
+      "icon": "award:blue",
+      "event": "ach_quest_cleared_15"
+    },
+    {
+      "id": 13,
+      "title": "A Reliable Adventurer",
+      "description": "Completed all 33 side quests.",
+      "points": 25,
+      "icon": "medal:gold",
+      "event": "ach_quest_cleared_all"
+    },
+    {
+      "id": 14,
+      "title": "Arms Master",
+      "description": "Obtained at least one weapon of all 7 weapon types.",
+      "points": 10,
+      "icon": "swords:blue",
+      "event": "ach_all_weapons_once"
+    },
+    {
+      "id": 15,
+      "title": "Weapons Collector",
+      "description": "Collected all 19 weapons.",
+      "points": 25,
+      "icon": "swords:gold",
+      "event": "ach_all_weapons"
+    },
+    {
+      "id": 16,
+      "title": "Accessory Collector",
+      "description": "Collected all 20 accessories.",
+      "points": 25,
+      "icon": "gem:purple",
+      "event": "ach_all_accessories"
+    },
+    {
+      "id": 17,
+      "title": "Wisdom Revealed",
+      "description": "Learned all 5 fairy powers.",
+      "points": 10,
+      "icon": "sparkles:cyan",
+      "event": "ach_all_fairy_abilities"
+    },
+    {
+      "id": 18,
+      "title": "Wisdom Mastered",
+      "description": "Enhanced every fairy power.",
+      "points": 25,
+      "icon": "sparkles:gold",
+      "event": "ach_all_fairy_abilities_1"
+    },
+    {
+      "id": 19,
+      "title": "First Generation",
+      "description": "Formed magicite for the first time.",
+      "points": 5,
+      "icon": "gem:cyan",
+      "event": "ach_magic_stone_created"
+    },
+    {
+      "id": 20,
+      "title": "Professor of Magicite",
+      "description": "Reached the maximum magicite rank.",
+      "points": 25,
+      "icon": "gem:gold",
+      "event": "ach_max_magic_stone_rank"
+    },
+    {
+      "id": 21,
+      "title": "In Search of Ultimate Magicite",
+      "description": "Formed a 5-star magicite.",
+      "points": 25,
+      "icon": "star:gold",
+      "event": "ach_rare_5_magic_stone"
+    },
+    {
+      "id": 22,
+      "title": "Overflowing Vitality",
+      "description": "Increased Elliot's maximum vitality for the first time.",
+      "points": 5,
+      "icon": "heart:red",
+      "event": "ach_hp_maxed_1"
+    },
+    {
+      "id": 23,
+      "title": "Great Radiance of Life",
+      "description": "Maximized Elliot's vitality.",
+      "points": 25,
+      "icon": "heart:gold",
+      "event": "ach_hp_maxed_all"
+    },
+    {
+      "id": 24,
+      "title": "Want for Nothing",
+      "description": "Acquired a cumulative total of 10,000 tul.",
+      "points": 10,
+      "icon": "coins:gold",
+      "event": "ach_total_money"
+    },
+    {
+      "id": 25,
+      "title": "History's Tapestry",
+      "description": "Collected all 31 manuscripts.",
+      "points": 25,
+      "icon": "book:gold",
+      "event": "ach_all_notes_collected"
+    },
+    {
+      "id": 26,
+      "title": "Katzenmeister",
+      "description": "Found all 50 cats across the Ages.",
+      "points": 25,
+      "icon": "star:orange",
+      "event": "ach_all_cats_rescued"
+    },
+    {
+      "id": 27,
+      "title": "Kitty Came A-Calling",
+      "description": "Befriended a cat at the orphanage for the first time.",
+      "points": 5,
+      "icon": "heart:pink",
+      "event": "ach_cat_adopted"
+    },
+    {
+      "id": 28,
+      "title": "Cardinal Hero",
+      "description": "Cleared the Hero's Trial.",
+      "points": 25,
+      "icon": "shield:gold",
+      "event": "ach_hero_trial_cleared"
+    },
+    {
+      "id": 29,
+      "title": "Practice Perfect",
+      "description": "Cleared all 5 of Faie's magic lessons.",
+      "points": 10,
+      "icon": "magic:cyan",
+      "event": "ach_all_fairy_training"
+    },
+    {
+      "id": 30,
+      "title": "Swordmaster",
+      "description": "Defeated 200 enemies with a sword.",
+      "points": 10,
+      "icon": "sword:blue",
+      "event": "ach_enemies_killed_sword"
+    },
+    {
+      "id": 31,
+      "title": "Spearmaster",
+      "description": "Defeated 200 enemies with a spear.",
+      "points": 10,
+      "icon": "sword:cyan",
+      "event": "ach_enemies_killed_spear"
+    },
+    {
+      "id": 32,
+      "title": "Hammermaster",
+      "description": "Defeated 200 enemies with a hammer.",
+      "points": 10,
+      "icon": "swords:orange",
+      "event": "ach_enemies_killed_hammer"
+    },
+    {
+      "id": 33,
+      "title": "Chain-and-Sicklemaster",
+      "description": "Defeated 200 enemies with a chain and sickle.",
+      "points": 10,
+      "icon": "swords:purple",
+      "event": "ach_enemies_killed_kusari"
+    },
+    {
+      "id": 34,
+      "title": "Bowmaster",
+      "description": "Defeated 200 enemies with a bow.",
+      "points": 10,
+      "icon": "target:green",
+      "event": "ach_enemies_killed_bow"
+    },
+    {
+      "id": 35,
+      "title": "Boomerangmaster",
+      "description": "Defeated 200 enemies with a boomerang.",
+      "points": 10,
+      "icon": "crosshair:blue",
+      "event": "ach_enemies_killed_boomerang"
+    },
+    {
+      "id": 36,
+      "title": "Bombmaster",
+      "description": "Defeated 100 enemies with bombs.",
+      "points": 10,
+      "icon": "bomb:red",
+      "event": "ach_enemies_killed_bomb"
+    },
+    {
+      "id": 37,
+      "title": "Fighting Fairy",
+      "description": "Defeated 30 enemies with Faie.",
+      "points": 10,
+      "icon": "sparkles:pink",
+      "event": "ach_fairy_kills"
+    },
+    {
+      "id": 38,
+      "title": "Monster of Fortune",
+      "description": "Defeated a Jewelrie for the first time.",
+      "points": 10,
+      "icon": "gem:green",
+      "event": "ach_specific_enemy_killed_1"
+    },
+    {
+      "id": 39,
+      "title": "Reaper of Ruin",
+      "description": "Defeated a Red Lizkit for the first time.",
+      "points": 10,
+      "icon": "skull:red",
+      "event": "ach_specific_enemy_killed_2"
+    },
+    {
+      "id": 40,
+      "title": "Smooth Fighting",
+      "description": "Chained 30 bonus drops in a row.",
+      "points": 10,
+      "icon": "bolt:gold",
+      "event": "ach_chain_achieved"
+    },
+    {
+      "id": 41,
+      "title": "Don't Stop Adventuring",
+      "description": "Asked Faie for a revival.",
+      "points": 5,
+      "icon": "heart:cyan",
+      "event": "ach_revival_requested"
+    },
+    {
+      "id": 42,
+      "title": "Good for Throwing and for Breaking",
+      "description": "Destroyed 200 barrels or pots.",
+      "points": 10,
+      "icon": "flame:orange",
+      "event": "ach_barrels_broken"
+    },
+    {
+      "id": 43,
+      "title": "Master Mower",
+      "description": "Cut grass 300 times.",
+      "points": 10,
+      "icon": "leaf:green",
+      "event": "ach_grass_cut"
+    },
+    {
+      "id": 44,
+      "title": "One for the Road",
+      "description": "Used medicine 30 times.",
+      "points": 5,
+      "icon": "gift:green",
+      "event": "ach_potions_drunk"
+    }
+  ]
+}

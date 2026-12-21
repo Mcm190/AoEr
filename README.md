@@ -2,7 +2,7 @@
   <h1>AoEr</h1>
   <p><strong>A native PC static recompilation of The Adventures of Elliot: The Millennium Tales. No emulator, no JIT.</strong></p>
   <p>
-    <a href="https://github.com/Mcm190/AoEr/releases/latest"><img src="https://img.shields.io/badge/release-v1.0.0-ff4d6d?style=flat-square" alt="Release v1.0.0"></a>
+    <a href="https://github.com/Mcm190/AoEr/releases/latest"><img src="https://img.shields.io/badge/release-v1.0.1-ff4d6d?style=flat-square" alt="Release v1.0.1"></a>
     <img src="https://img.shields.io/badge/type-Static%20Recompilation-00c896?style=flat-square" alt="Static Recompilation">
     <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-1f6feb?style=flat-square" alt="Platforms: Windows and Linux">
     <img src="https://img.shields.io/badge/graphics-Vulkan%201.3-ac162c?style=flat-square" alt="Vulkan 1.3">
@@ -27,15 +27,15 @@ time, and a PC runtime stands in for the console. It is built on [FZFr](https://
 - **AMD FSR 3.1** on every graphics card, at native resolution or from a smaller picture, with adjustable sharpness.
 - **Keyboard, mouse and controllers**, with every key and button remappable.
 - **PC options in the game** with **F1** or **Esc**: window or full screen, VSync, resolution, shape, upscaling.
-- **One setup for everything**: it brings its own compiler and tools.
+- **One setup for everything**: it brings its own compiler and tools, and supports **RecompLauncher Easy Setup** and **Recomp Achievements** (all 44 Steam achievements).
 
 ![The game in 21:9](docs/images/ultrawide.jpg)
 
 ## Download and play
 
 1. Download the setup for your system from [**Releases**](https://github.com/Mcm190/AoEr/releases/latest):
-   - **Windows**: `AoEr-Setup-1.0.0-windows.exe`
-   - **Linux**: `AoEr-Setup-1.0.0-x86_64.AppImage` (`chmod +x` first)
+   - **Windows**: `AoEr-Setup-1.0.1-windows.exe`
+   - **Linux**: `AoEr-Setup-1.0.1-x86_64.AppImage` (`chmod +x` first)
 2. Open it, pick your copy of the game (`.nup`, or `exefs/` and `romfs/` folders) and a folder for the result, then
    click **Build**.
 3. Click **Play**. From then on, run `AoEr` (`AoEr.exe` on Windows) in that folder.

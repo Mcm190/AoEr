@@ -22,6 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "achievements.h"
 #include "cfg.h"
 #include "fs.h"
 #include "host.h"
@@ -710,6 +711,7 @@ static void storage_init(void *param) {
     make_dirs(p);
     plat_xchg32(&storage_ready, 1);
     rt_log("host save storage: %s", save_root);
+    achievements_save_loaded();
     return;
 }
 

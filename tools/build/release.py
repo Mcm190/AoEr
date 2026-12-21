@@ -15,6 +15,7 @@ Usage: uv run tools/build/release.py --target linux|windows [--version 0.1.0]   
 """
 
 import argparse
+import json
 import os
 import shutil
 import struct
@@ -50,6 +51,8 @@ OWN = {"AoEr-LICENSE.txt": "LICENSE",
        "totk-pc-recomp-LICENSE.txt": "runtime/LICENSE.totk-pc-recomp",
        "FidelityFX-LICENSE.txt": "runtime/third_party/ffx_sdk/LICENSE.txt",
        "RenHDrum-LICENSE.txt": "runtime/input/renhdrum_LICENSE-MIT",
+       "RecompAchievements-LICENSE.txt": "runtime/third_party/recomp_achievements/LICENSE",
+       "cJSON-LICENSE.txt": "runtime/third_party/recomp_achievements/cjson/LICENSE",
        "NotoSansArabic-OFL.txt": "runtime/ui/fonts/LICENSE-NotoSansArabic.txt",
        "NotoSansDevanagari-OFL.txt": "runtime/ui/fonts/LICENSE-NotoSansDevanagari.txt",
        "THIRD_PARTY_NOTICES.txt": "tools/build/THIRD_PARTY_NOTICES.txt"}  # fmt: skip
@@ -58,6 +61,13 @@ APPRUN = """#!/bin/sh
 # The AppImage's entry (tools/build/release.py): the setup window, from the read-only mount. Its own log and settings go
 # to the user's state folder; the game goes where the player says.
 here=$(dirname "$(readlink -f "$0")")
+if [ "${RECOMPLAUNCHER:-}" = 1 ] && [ -n "${RECOMPLAUNCHER_DATA:-}" ]; then
+    # Unpacked by RecompLauncher, which names the one folder for the game, its settings and saves (cfg.c cfg_init)
+    if [ "${1:-}" = --recomplauncher ]; then   # its setup step, without a window
+        exec "$here/setup/python/bin/python3" -I "$here/setup/src/tools/prepare/prepare.py" --runtime "$here" "$@"
+    fi
+    exec "$here/AoEr" "$@"   # the game once it is built there, else the setup window (main.c)
+fi
 export AOER_GAME_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/aoer-setup"
 mkdir -p "$AOER_GAME_DIR"
 exec "$here/AoEr" "$@"
@@ -113,6 +123,14 @@ def check_no_game(root: Path) -> None:
             sys.exit(f"{p}: game code in the release")
 
 
+def launcher_manifest(version: str) -> str:
+    """recomplauncher.json for this release: the setup step also gets the version it builds for (main.c
+    launcher_game_ready)."""
+    manifest = json.loads((ROOT / "tools/build/recomplauncher.json").read_text(encoding="utf-8"))
+    manifest["prepare"]["args"] += ["--port", version]
+    return json.dumps(manifest, indent=2) + "\n"
+
+
 def check_glibc(exe: Path) -> None:
     text = subprocess.run(["objdump", "-T", str(exe)], capture_output=True, text=True, check=True).stdout
     found = {w.strip("()").removeprefix("GLIBC_") for w in text.split() if w.startswith("(GLIBC_2.")}
@@ -137,6 +155,7 @@ def linux(dist: Path, version: str) -> Path:
     check_no_game(app)
     (app / "AppRun").write_text(APPRUN)
     (app / "AppRun").chmod(0o755)
+    (app / "recomplauncher.json").write_text(launcher_manifest(version), encoding="utf-8")
     (app / "aoer.desktop").write_text(DESKTOP)
     subprocess.run([sys.executable, str(ROOT / "tools/build/icon.py"), str(app / "aoer.png")], check=True)
     (app / ".DirIcon").symlink_to("aoer.png")

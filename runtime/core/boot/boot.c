@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "achievements.h"
 #include "cfg.h"
 #include "fs.h"
 #include "gfx.h"
@@ -323,6 +324,7 @@ void rt_shot_request(const char *path) {
 // counted by the back end only.
 void rt_frame_presented(const tex_t *t, uint64_t n) {
     const RtConfig *cfg = rt_config();
+    achievements_present();
     series_shot(t, n);
     char *req = __atomic_exchange_n(&shot_req, NULL, __ATOMIC_ACQ_REL);
     if (req) save_shot(t, req), free(req);
@@ -342,6 +344,7 @@ void rt_frame_presented(const tex_t *t, uint64_t n) {
     fflush(stdout);
     fflush(stderr);
     fs_save_flush();
+    achievements_stop();
     vk_pipeline_save();   // no-op without the Vulkan back end
     prof_write();
     fflush(stderr);
@@ -395,6 +398,8 @@ void rt_boot(void) {
     cb_addr[1] = hostfn_register("<rtld module_inits>", cb_module_inits);
     cb_addr[2] = hostfn_register("<rtld module_finis>", cb_module_finis);
     hostfn_seal();
+    achievements_start();
+    achievements_patch_vtable(module_named("main")->base);
     uint64_t held = plat_now_ms();
     if (warm) plat_thread_join(warm);
     else vk_pipeline_prewarm();
