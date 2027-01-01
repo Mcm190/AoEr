@@ -103,6 +103,27 @@ folder keeps them.
 
 See [docs/building.md](docs/building.md).
 
+## Mods and translations
+
+Loose mod files are picked up automatically. Copy a mod's `.pak`, `.utoc` and
+`.ucas` files into `romfs/Elliot/Content/Paks/` in your built folder, no
+renaming, and no PC installer. Remove those files again to uninstall the mod.
+
+This is tested with a fan-made Brazilian Portuguese translation made for the
+game's PC release, which worked as-is in AoEr 1.0.1. Translation mods like
+that one only replace a `.locres` text file, which is the same on every
+platform. That mod replaces the Spanish text, so it appears as
+"Português (Brasil)" under Settings → Language: pick it there, or set
+`lang = es` in `aoer.ini`. Until you do, the game starts in English, because
+`aoer.ini` asks for your system language and the game has no Brazilian
+Portuguese of its own.
+
+Other kinds of PC mod are not tested and may not work. In particular, a mod
+that bundles PC-cooked `.uasset` files, or an `.utoc` made for an older
+IoStore version than the game's (version 8), is not safe to drop in whole.
+Mods are not supported: if something breaks, take the mod files back out
+before reporting it. Thanks to marcelosaltori for testing this and pointing it out.
+
 ## Credits
 
 AoEr is built on FZFr and on [mkw-recomp](https://github.com/adriadam10/mkw-recomp) by Adrià
